@@ -25,6 +25,7 @@ from .ui.window import DotWindow, Gdk, GLib, Gtk
 def main():
 
     parser = argparse.ArgumentParser(
+        prog='xdot',
         description="xdot.py is an interactive viewer for graphs written in Graphviz's dot language.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''
@@ -37,6 +38,7 @@ Shortcuts:
   Q                         quit
   P                         print
   T                         toggle show/hide toolbar
+  W                         zoom to fit
   Escape                    halt animation
   Ctrl-drag                 zoom in/out
   Shift-drag                zooms an area
