@@ -149,3 +149,18 @@ def test_import_without_gi_warnings():
     )
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     subprocess.run([sys.executable, '-c', code], cwd=repo, check=True, timeout=60)
+
+
+def test_import_without_pygobject():
+    code = 'import sys; sys.modules["gi"] = None; import xdot.ui'
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    result = subprocess.run(
+        [sys.executable, '-c', code],
+        cwd=repo,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 1
+    assert 'PyGObject bindings for GTK3 not found' in result.stderr
