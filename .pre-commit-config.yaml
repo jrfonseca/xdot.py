@@ -1,0 +1,38 @@
+# Run all checks: pre-commit run --all-files   (or: uvx pre-commit run --all-files)
+# Install as a git hook: pre-commit install
+# CI runs the same checks (the pre-commit job in .github/workflows/build.yml).
+
+# Test inputs are kept byte for byte as reported.
+exclude: ^tests/.*\.(dot|gv|svg)$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        # fo: a cairo.FontOptions variable
+        args: [--ignore-words-list=fo]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
