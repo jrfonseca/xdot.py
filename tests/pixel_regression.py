@@ -131,7 +131,7 @@ def render_one(job):
         cr.scale(scale, scale)
         graph.draw(cr, highlight_items=None)
         surface.write_to_png(out_path)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (any failure is reported per graph)
         return path, False, '%s: %s' % (type(exc).__name__, exc)
     finally:
         widget.destroy()
