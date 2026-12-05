@@ -226,4 +226,4 @@ def test_deprecated_top_level_names():
         warnings.simplefilter('error')
         assert xdot.ui is xdot.ui
     with pytest.raises(AttributeError):
-        xdot.NoSuchThing
+        xdot.NoSuchThing  # noqa: B018 (the access must raise)
