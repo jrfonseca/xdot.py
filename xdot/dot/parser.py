@@ -153,7 +153,7 @@ class DotParser(Parser):
                     self.consume()
                     node_ids.append(self.parse_node_id())
                 attrs = self.parse_attrs()
-                for i in range(0, len(node_ids) - 1):
+                for i in range(len(node_ids) - 1):
                     self.handle_edge(node_ids[i], node_ids[i + 1], attrs)
             elif self.lookahead.type == EQUAL:
                 self.consume()
