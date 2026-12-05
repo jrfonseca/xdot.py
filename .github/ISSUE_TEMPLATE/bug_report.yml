@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't render or behave as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The command line you used, and a minimal `.dot` file (attach it, or paste it in a ```` ```dot ```` block).
+    validations:
+      required: true
+  - type: input
+    id: xdot-version
+    attributes:
+      label: xdot.py version
+      description: "`pip show xdot`, the distribution package version, or the git commit."
+    validations:
+      required: true
+  - type: input
+    id: graphviz-version
+    attributes:
+      label: Graphviz version
+      description: Output of `dot -V`.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS / distribution and install method
+      description: e.g. "Ubuntu 24.04, pipx" or "Fedora 41, dnf package".
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      description: Any traceback or warnings printed to the terminal.
+      render: text

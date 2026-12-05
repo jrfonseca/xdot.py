@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: xdot.py is maintained in spare time; requests that come with a pull request are the most likely to happen.
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like xdot.py to do, and why?
+    validations:
+      required: true

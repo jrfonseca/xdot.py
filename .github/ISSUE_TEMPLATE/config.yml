@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: PyGObject installation help
+    url: https://pygobject.gnome.org/getting_started.html
+    about: "Installation failures about `gi`, PyGObject, pycairo or GTK are almost always PyGObject issues; see its guide first."
