@@ -3,3 +3,4 @@
 # report onto the repository.
 source = xdot
 relative_files = True
+branch = True
