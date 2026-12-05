@@ -19,12 +19,14 @@
 
 They don't open windows, but importing xdot.ui still needs a display."""
 
+import io
+import mmap
 import warnings
 
 import pytest
 from pytest import approx
 
-from xdot.dot.lexer import DotLexer, ParseError
+from xdot.dot.lexer import EOF, DotLexer, ParseError
 from xdot.dot.parser import DotParser
 
 #
@@ -105,6 +107,7 @@ def test_extra_graphs_ignored(capsys):
         (b'digraph {\n  a -> ;\n}', 'g.dot:2:8:unexpected token ;'),
         (b'digraph {\n  a -> b', 'g.dot:2:9:unexpected end of file'),
         (b'digraph', 'g.dot:1:8:unexpected end of file'),
+        (b'digraph {\n  a @ b\n}', "g.dot:2:5:unexpected char b'@'"),
     ],
 )
 def test_parse_error(dotcode, message):
@@ -115,6 +118,61 @@ def test_parse_error(dotcode, message):
 
 def test_parse_error_without_location():
     assert str(ParseError('oops')) == 'oops'
+
+
+#
+# DotLexer input from files
+#
+
+DOTCODE = b'digraph { a -> b }'
+
+
+def token_texts(lexer):
+    texts = []
+    while True:
+        token = next(lexer)
+        if token.type == EOF:
+            return texts
+        texts.append(token.text)
+
+
+def test_lexer_regular_file(tmp_path):
+    # Regular files are memory-mapped, starting at the current position.
+    path = tmp_path / 'g.dot'
+    path.write_bytes(b'junk' + DOTCODE)
+    with open(path, 'rb') as fp:
+        fp.seek(4)
+        lexer = DotLexer(fp=fp)
+        assert isinstance(lexer.buf, mmap.mmap)
+        assert lexer.filename == str(path)
+        assert token_texts(lexer) == [b'digraph', b'{', b'a', b'->', b'b', b'}']
+
+
+def test_lexer_empty_file(tmp_path):
+    path = tmp_path / 'empty.dot'
+    path.write_bytes(b'')
+    with open(path, 'rb') as fp:
+        lexer = DotLexer(fp=fp)
+        assert lexer.buf == b''
+        assert token_texts(lexer) == []
+
+
+def test_lexer_stream():
+    # Streams that can't be mapped are read into memory.
+    lexer = DotLexer(fp=io.BytesIO(DOTCODE), filename='g.dot')
+    assert lexer.buf == DOTCODE
+    assert lexer.filename == 'g.dot'
+    assert token_texts(lexer)[0] == b'digraph'
+
+
+def test_lexer_stream_without_name():
+    class Stream:
+        def read(self):
+            return DOTCODE
+
+    lexer = DotLexer(fp=Stream())
+    assert lexer.buf == DOTCODE
+    assert lexer.filename is None
 
 
 #
