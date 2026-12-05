@@ -24,6 +24,7 @@ for other platforms.
 
 - Run the tests before submitting: `./test.sh` (headless, as CI does) or
   `python3 -m pytest -n auto` with a display.  See `HACKING.md`.
+- Run `pre-commit run --all-files` (formatting with ruff, lint, spelling).
 - Add a test for bug fixes: a regression graph in `tests/` named after the
   issue (`issue_NN.dot`), or a case in `tests/test_ui.py` or
   `tests/test_parser.py`.

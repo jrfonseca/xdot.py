@@ -21,7 +21,9 @@ GTK bindings come from system packages (`apt install gir1.2-gtk-3.0 python3-gi p
 - Coverage report: `./coverage.sh` (pytest-cov with xdist; needs `python3-pytest-cov`; HTML when run interactively)
 - Build the sdist and wheel: `python3 -m build` (`apt install python3-build python3-venv`) or `uv build`. Metadata is in `pyproject.toml` (setuptools backend); there is no `setup.py`. Both build in an isolated environment that downloads `setuptools>=77` from PyPI, since Ubuntu 22.04 and 24.04 ship older setuptools; CI builds only on Ubuntu 26.04.
 
-There is no linter configured. `pytest.ini` turns `DeprecationWarning` into errors, except for two that PyGObject raises internally. New code must stick to GTK 3 API that is not deprecated and works on Ubuntu 22.04 (GTK 3.24.33, PyGObject 3.42).
+Checks: `pre-commit run --all-files` (or `uvx pre-commit run --all-files`) runs `ruff check`, `ruff format`, codespell, shellcheck, actionlint and whitespace fixers, as the `pre-commit` CI job does. `ruff format` keeps the existing quote style. `pyproject.toml` has a baseline ignore list for `ruff check`: remove one rule per commit, fixing its violations; `UP031` (printf-style formatting) stays ignored. Test inputs (`tests/*.dot`, `*.gv`, `*.svg`) are excluded from the hooks and must stay byte for byte as reported. Mass reformatting commits go in `.git-blame-ignore-revs`.
+
+`pytest.ini` turns `DeprecationWarning` into errors, except for two that PyGObject raises internally. New code must stick to GTK 3 API that is not deprecated and works on Ubuntu 22.04 (GTK 3.24.33, PyGObject 3.42).
 
 ### How the pytest suite works
 

@@ -25,6 +25,18 @@ Coverage report (in `htmlcov/`; needs `apt install python3-pytest-cov`):
 
     ./coverage.sh
 
+# Checks
+
+Style and lint checks run through [pre-commit](https://pre-commit.com/), locally
+and in CI:
+
+    pre-commit run --all-files      # or: uvx pre-commit run --all-files
+    pre-commit install              # run them on every commit
+
+To skip the reformatting commits in `git blame`:
+
+    git config blame.ignoreRevsFile .git-blame-ignore-revs
+
 # Rendering regressions
 
 Compare the rendering of the test graphs between a reference commit and your
