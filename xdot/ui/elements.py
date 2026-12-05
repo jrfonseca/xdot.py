@@ -638,7 +638,7 @@ class Node(Element):
         self.tooltip = tooltip
 
     def is_inside(self, x, y, radius):
-        return self.x1 <= x and x <= self.x2 and self.y1 <= y and y <= self.y2
+        return self.x1 <= x <= self.x2 and self.y1 <= y <= self.y2
 
     def get_url(self, x, y, radius):
         if self.url is None:
@@ -693,12 +693,7 @@ class Edge(Element):
     def get_jump(self, x, y, radius, to_dst=False):
         for shape in self.shapes:
             x1, y1, x2, y2 = shape.bounding
-            if (
-                (x1 - radius) <= x
-                and x <= (x2 + radius)
-                and (y1 - radius) <= y
-                and y <= (y2 + radius)
-            ):
+            if x1 - radius <= x <= x2 + radius and y1 - radius <= y <= y2 + radius:
                 break
 
         else:
