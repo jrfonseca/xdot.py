@@ -65,7 +65,6 @@ ignore = [
     "RUF012",  # mutable-class-default (8)
     "RUF059",  # unused-unpacked-variable (7)
     "SIM103",  # needless-bool (1)
-    "SIM114",  # if-with-same-arms (1)
     "SIM115",  # open-file-with-context-handler (2)
     "TRY201",  # verbose-raise (1)
 ]

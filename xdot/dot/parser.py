@@ -136,10 +136,7 @@ class DotParser(Parser):
             self.consume()
             attrs = self.parse_attrs()
             self.handle_graph(attrs)
-        elif self.lookahead.type == NODE:
-            self.consume()
-            self.parse_attrs()
-        elif self.lookahead.type == EDGE:
+        elif self.lookahead.type == NODE or self.lookahead.type == EDGE:
             self.consume()
             self.parse_attrs()
         elif self.lookahead.type in (SUBGRAPH, LCURLY):
