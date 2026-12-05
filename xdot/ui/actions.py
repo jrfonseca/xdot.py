@@ -34,9 +34,9 @@ class DragAction:
 
     def on_motion_notify(self, event):
         if event.is_hint:
-            window, x, y, state = event.window.get_device_position(event.device)
+            _window, x, y, _state = event.window.get_device_position(event.device)
         else:
-            x, y, state = event.x, event.y, event.state
+            x, y = event.x, event.y
         deltax = self.prevmousex - x
         deltay = self.prevmousey - y
         self.drag(deltax, deltay)
@@ -140,9 +140,9 @@ class TooltipContext:
 class NullAction(DragAction):
     def on_motion_notify(self, event):
         if event.is_hint:
-            window, x, y, state = event.window.get_device_position(event.device)
+            _window, x, y, _state = event.window.get_device_position(event.device)
         else:
-            x, y, state = event.x, event.y, event.state
+            x, y = event.x, event.y
         dot_widget = self.dot_widget
 
         item = dot_widget.get_url(x, y) or dot_widget.get_jump(x, y)

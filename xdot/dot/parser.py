@@ -185,19 +185,13 @@ class DotParser(Parser):
 
     def parse_node_id(self):
         node_id = self.parse_id()
+        # Skip the port and compass point: they don't matter when parsing xdot.
         if self.lookahead.type == COLON:
             self.consume()
-            port = self.parse_id()
+            self.parse_id()
             if self.lookahead.type == COLON:
                 self.consume()
-                compass_pt = self.parse_id()
-            else:
-                compass_pt = None
-        else:
-            port = None
-            compass_pt = None
-            # XXX: we don't really care about port and compass point
-            # values when parsing xdot
+                self.parse_id()
         return node_id
 
     def parse_id(self):
