@@ -47,6 +47,35 @@ packages = ["xdot", "xdot.dot", "xdot.ui"]
 [tool.ruff]
 target-version = "py310"
 
+[tool.ruff.lint]
+ignore = [
+    "UP031",  # printf-string-formatting: converting it is pure churn
+    # Baseline: rules with violations when ruff check was introduced.
+    # Remove one per commit, fixing its violations.
+    "B018",  # useless-expression (1)
+    "BLE001",  # blind-except (1)
+    "C401",  # unnecessary-generator-set (1)
+    "C405",  # unnecessary-literal-set (2)
+    "E722",  # bare-except (1)
+    "F401",  # unused-import (8)
+    "F811",  # redefined-while-unused (1)
+    "F841",  # unused-variable (4)
+    "I001",  # unsorted-imports (20)
+    "ISC004",  # implicit-string-concatenation-in-collection-literal (1)
+    "PIE808",  # unnecessary-range-start (1)
+    "PLR1716",  # boolean-chained-comparison (4)
+    "PLR1730",  # if-stmt-min-max (1)
+    "PLW1510",  # subprocess-run-without-check (1)
+    "RUF012",  # mutable-class-default (8)
+    "RUF059",  # unused-unpacked-variable (7)
+    "RUF100",  # unused-noqa: only because F401 is ignored
+    "SIM103",  # needless-bool (1)
+    "SIM114",  # if-with-same-arms (1)
+    "SIM115",  # open-file-with-context-handler (2)
+    "TRY201",  # verbose-raise (1)
+    "UP024",  # os-error-alias (2)
+]
+
 [tool.ruff.format]
 # Keep the existing single quotes, to keep the reformat diff small.
 quote-style = "preserve"
