@@ -45,9 +45,9 @@ class Animation:
             if not self.tick():
                 self.stop()
                 return False
-        except AttributeError as e:
+        except AttributeError:
             self.stop()
-            raise e
+            raise
         return True
 
     def tick(self):
