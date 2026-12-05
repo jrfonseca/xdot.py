@@ -1,6 +1,7 @@
 # Run all checks: pre-commit run --all-files   (or: uvx pre-commit run --all-files)
 # Install as a git hook: pre-commit install
-# CI runs the same checks (the pre-commit job in .github/workflows/build.yml).
+# CI runs the same checks (the pre-commit job in .github/workflows/build.yml),
+# with the pre-commit version pinned there.
 
 # Test inputs are kept byte for byte as reported.
 exclude: ^tests/.*\.(dot|gv|svg)$
