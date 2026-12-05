@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xdot"
+# Written by hand; release tags are the bare version (e.g. 2.0).
+version = "2.0"
+description = "Interactive viewer for Graphviz dot files"
+readme = "README.md"
+authors = [{ name = "Jose Fonseca", email = "jose.r.fonseca@gmail.com" }]
+license = "LGPL-3.0-or-later"
+license-files = ["LICENSE.txt"]
+requires-python = ">=3.10"
+# PyGObject is usually better installed from the distribution, as building it
+# needs the GTK and cairo development headers.
+dependencies = [
+    "PyGObject",
+    "numpy",
+    "packaging",
+]
+classifiers = [
+    "Development Status :: 6 - Mature",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Graphics :: Viewers",
+]
+
+[project.urls]
+Homepage = "https://github.com/jrfonseca/xdot.py"
+Issues = "https://github.com/jrfonseca/xdot.py/issues"
+
+[project.gui-scripts]
+xdot = "xdot.__main__:main"
+
+[tool.setuptools]
+packages = ["xdot", "xdot.dot", "xdot.ui"]

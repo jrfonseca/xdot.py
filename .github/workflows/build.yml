@@ -23,15 +23,21 @@ jobs:
     - name: apt-update
       run: sudo apt-get update -qq
     - name: apt-install
-      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-setuptools python3-pytest python3-pytest-cov python3-pytest-xdist graphviz libgvplugin-neato-layout8 xwayland-run weston twine
+      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-build python3-venv python3-pytest python3-pytest-cov python3-pytest-xdist graphviz libgvplugin-neato-layout8 xwayland-run weston twine
     - name: build
-      run: python3 setup.py sdist
+      run: |
+        python3 -m build
+        twine check --strict dist/*
     - name: test
       run: ./test.sh --cov --cov-report=xml
     - uses: codecov/codecov-action@v7
       if: github.repository == 'jrfonseca/xdot.py'
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+    - uses: actions/upload-artifact@v7
+      with:
+        name: dist
+        path: dist
 
   ubuntu-24_04:
     runs-on: ubuntu-24.04
@@ -42,9 +48,7 @@ jobs:
     - name: apt-update
       run: sudo apt-get update -qq
     - name: apt-install
-      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-setuptools python3-pytest python3-pytest-xdist graphviz xwayland-run weston twine
-    - name: build
-      run: python3 setup.py sdist
+      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-pytest python3-pytest-xdist graphviz xwayland-run weston
     - name: test
       run: ./test.sh
 
@@ -57,15 +61,21 @@ jobs:
     - name: apt-update
       run: sudo apt-get update -qq
     - name: apt-install
-      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-setuptools python3-pytest python3-pytest-xdist graphviz xvfb twine
-    - name: build
-      run: python3 setup.py sdist
+      run: sudo apt-get install -qq -y --no-install-recommends gir1.2-gtk-3.0 librsvg2-common python3-gi python3-gi-cairo python3-numpy python3-packaging python3-pytest python3-pytest-xdist graphviz xvfb
     - name: test
       run: ./test.sh
-    # https://docs.github.com/en/actions/guides/building-and-testing-python#publishing-to-package-registries
-    - name: publish-pypi
-      if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-      env:
-        TWINE_USERNAME: ${{ secrets.PYPI_USERNAME }}
-        TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-      run: twine upload dist/*
+
+  # Tags only, once the tests passed on every platform.
+  publish-pypi:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [ubuntu-26_04, ubuntu-24_04, ubuntu-22_04]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: dist
+        path: dist
+    - uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        user: ${{ secrets.PYPI_USERNAME }}
+        password: ${{ secrets.PYPI_PASSWORD }}

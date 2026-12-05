@@ -19,7 +19,7 @@ GTK bindings come from system packages (`apt install gir1.2-gtk-3.0 python3-gi p
 - One UI test: `python3 -m pytest tests/test_ui.py::test_pan`
 - Rendering regression check, base commit vs working tree: `tests/pixel_regression.py run [--base REV] [--head REV] [files...]` (report in `build/pixel/report/index.html`)
 - Coverage report: `./coverage.sh` (pytest-cov with xdist; needs `python3-pytest-cov`; HTML when run interactively)
-- Build the sdist: `python3 setup.py sdist`
+- Build the sdist and wheel: `python3 -m build` (`apt install python3-build python3-venv`) or `uv build`. Metadata is in `pyproject.toml` (setuptools backend); there is no `setup.py`. Both build in an isolated environment that downloads `setuptools>=77` from PyPI, since Ubuntu 22.04 and 24.04 ship older setuptools; CI builds only on Ubuntu 26.04.
 
 There is no linter configured. `pytest.ini` turns `DeprecationWarning` into errors, except for two that PyGObject raises internally. New code must stick to GTK 3 API that is not deprecated and works on Ubuntu 22.04 (GTK 3.24.33, PyGObject 3.42).
 
@@ -66,4 +66,4 @@ Tooltips go through the static `TooltipContext` in `actions.py`. The Graphviz `t
 - A change that alters rendering on purpose is labelled `rendering-change` when it goes through a PR, and the pixel report is reviewed.
 - Keep the public embedding API stable (`DotWidget`, `DotWindow`, `on_click`, `on_hover`, `error_dialog`, `set_dotcode`, `set_xdotcode`, the `xdot.dot.parser.XDotParser` re-export): other applications subclass it.
 - The apt package lists in `.github/workflows/build.yml` are parsed by `docker-test.sh`: keep each job's `apt-install` step as a single `run:` line.
-- The version is written by hand in `setup.py`; release tags are bare `X.Y` (e.g. `1.7`).
+- The version is written by hand in `pyproject.toml`; release tags are bare `X.Y` (e.g. `1.7`).
