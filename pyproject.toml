@@ -55,7 +55,6 @@ ignore = [
     "B018",  # useless-expression (1)
     "I001",  # unsorted-imports (20)
     "ISC004",  # implicit-string-concatenation-in-collection-literal (1)
-    "PLW1510",  # subprocess-run-without-check (1)
     "RUF012",  # mutable-class-default (8)
     "SIM103",  # needless-bool (1)
     "SIM115",  # open-file-with-context-handler (2)

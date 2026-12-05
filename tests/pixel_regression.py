@@ -462,7 +462,7 @@ def cmd_run(args):
             sys.executable,
             SCRIPT,
         ] + sys.argv[1:]
-        return subprocess.run(cmd, env=env).returncode
+        return subprocess.run(cmd, env=env, check=False).returncode
 
     os.chdir(REPO)
 
