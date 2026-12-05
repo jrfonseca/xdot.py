@@ -7,9 +7,10 @@ permissions:
 
 # Cancel superseded runs of the same branch or PR.  Every commit pushed to
 # main and every tag gets a group of its own, so those runs are never
-# cancelled.
+# cancelled (the ref is kept in the group, so that pushing main and a tag on
+# the same commit doesn't cancel either).
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.sha || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.sha || '' }}
   cancel-in-progress: true
 
 jobs:
