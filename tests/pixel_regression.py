@@ -468,7 +468,7 @@ def cmd_run(args):
 
     files = args.files
     if not files:
-        files = sorted(set(f for pattern in DEFAULT_INPUTS for f in glob.glob(pattern)))
+        files = sorted({f for pattern in DEFAULT_INPUTS for f in glob.glob(pattern)})
     files = [os.path.relpath(os.path.abspath(f), REPO) for f in files]
     if not files:
         raise SystemExit('error: no input graphs')
