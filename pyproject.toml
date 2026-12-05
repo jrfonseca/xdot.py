@@ -70,7 +70,6 @@ ignore = [
     "SIM114",  # if-with-same-arms (1)
     "SIM115",  # open-file-with-context-handler (2)
     "TRY201",  # verbose-raise (1)
-    "UP024",  # os-error-alias (2)
 ]
 
 [tool.ruff.format]

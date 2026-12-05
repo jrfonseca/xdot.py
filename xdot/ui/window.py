@@ -196,7 +196,7 @@ class DotWidget(Gtk.DrawingArea):
                 fp = open(self.openfilename, 'rb')
                 self._set_dotcode(fp.read(), self.openfilename, center=False)
                 fp.close()
-            except IOError:
+            except OSError:
                 pass
             else:
                 del self.history_back[:], self.history_forward[:]
@@ -782,7 +782,7 @@ class DotWindow(Gtk.Window):
             fp = open(filename, 'rb')
             self.set_dotcode(fp.read(), filename)
             fp.close()
-        except IOError as ex:
+        except OSError as ex:
             self.error_dialog(str(ex))
 
     def on_open(self, action):
