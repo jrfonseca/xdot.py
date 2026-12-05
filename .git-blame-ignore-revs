@@ -1,0 +1,9 @@
+# Mass reformatting commits, skipped by `git blame` (and by GitHub's blame
+# view).  To use locally:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Only valid while main is fast-forwarded, never squash- or rebase-merged.
+
+# Format the code with ruff
+95259350125a6a3646de62b092a5b76fc42a73de
