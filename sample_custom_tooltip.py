@@ -37,8 +37,8 @@ class MyDotWidget(xdot.ui.DotWidget):
     def on_hover(self, element, action, tooltip):
         # Check if it is a node and its tooltip is "show_image"
         if isinstance(element, xdot.ui.elements.Node) and element.tooltip == "show_image":
-            
-            # Retreive the image widget from the tooltip window
+
+            # Retrieve the image widget from the tooltip window
             image = tooltip.get_widget("tooltip_image")
 
             # This function is run on each input change (mouse movement).
@@ -53,10 +53,10 @@ class MyDotWidget(xdot.ui.DotWidget):
             tooltip.activate()
 
         # Otherwise if this element is not a node or the tooltip is not "show_image",
-        # call the default hover handler 
+        # call the default hover handler
         else:
             super().on_hover(element, action, tooltip)
-                
+
 
 class MyDotWindow(xdot.ui.DotWindow):
     def __init__(self):
@@ -91,4 +91,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

@@ -144,7 +144,7 @@ class DotWidget(Gtk.DrawingArea):
         # By default DOT language is UTF-8, but it accepts other encodings
         assert isinstance(dotcode, bytes)
         xdotcode = self.run_filter(dotcode)
-            
+
         if xdotcode is None:
             return False
         try:
@@ -784,7 +784,7 @@ class DotWindow(Gtk.Window):
             self.open_file(filename)
         else:
             chooser.destroy()
-   
+
     def export_file(self, filename, format_):
         if not filename.endswith("." + format_):
             filename += '.' + format_
@@ -800,12 +800,12 @@ class DotWindow(Gtk.Window):
         subprocess.run(cmd, input=self.dotwidget.dotcode, check=True)
 
     def on_export(self, action):
-        
+
         if self.dotwidget.dotcode is None:
             return
-        
+
         default_filter = "PNG image"
-    
+
         output_formats = {
             "dot file": "dot",
             "GIF image": "gif",
@@ -826,7 +826,7 @@ class DotWindow(Gtk.Window):
                             "_Save", Gtk.ResponseType.OK)
         chooser.set_default_response(Gtk.ResponseType.OK)
         chooser.set_current_folder(self.last_open_dir)
-        
+
         if self.dotwidget.openfilename is not None:
             openfilename = os.path.basename(self.dotwidget.openfilename)
             openfileroot = os.path.splitext(openfilename)[0]
@@ -847,7 +847,7 @@ class DotWindow(Gtk.Window):
             self.export_file(filename, format_)
         else:
             chooser.destroy()
-	
+
 
     def on_reload(self, action):
         self.dotwidget.reload()
