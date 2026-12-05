@@ -54,7 +54,6 @@ ignore = [
     # Remove one per commit, fixing its violations.
     "B018",  # useless-expression (1)
     "BLE001",  # blind-except (1)
-    "E722",  # bare-except (1)
     "I001",  # unsorted-imports (20)
     "ISC004",  # implicit-string-concatenation-in-collection-literal (1)
     "PLW1510",  # subprocess-run-without-check (1)

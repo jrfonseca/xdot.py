@@ -64,7 +64,8 @@ class Lexer:
                 fileno = fp.fileno()
                 length = os.path.getsize(fp.name)
                 import mmap
-            except:
+            except (AttributeError, ImportError, OSError, TypeError, ValueError):
+                # Not a regular file (e.g. a pipe or an in-memory stream):
                 # read whole file into memory
                 buf = fp.read()
                 pos = 0
