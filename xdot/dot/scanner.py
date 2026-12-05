@@ -81,10 +81,12 @@ class DotScanner(Scanner):
         # whitespace and comments
         (
             SKIP,
-            rb'[ \t\f\r\n\v]+|'
-            rb'//[^\r\n]*|'
-            rb'/\*.*?\*/|'
-            rb'#[^\r\n]*',
+            (
+                rb'[ \t\f\r\n\v]+|'
+                rb'//[^\r\n]*|'
+                rb'/\*.*?\*/|'
+                rb'#[^\r\n]*'
+            ),
             False,
         ),
         # Alphanumeric IDs
