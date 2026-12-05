@@ -76,20 +76,62 @@ jobs:
     - name: test
       run: ./test.sh
 
-  # Tags only, once the tests passed on every platform.
-  publish-pypi:
+  # Release: push a tag named after the version in pyproject.toml (e.g. 2.0),
+  # once the checks passed on every platform.  PyPI upload uses Trusted
+  # Publishing: PyPI must list this repository, workflow build.yml and
+  # environment pypi as a trusted publisher.
+  # https://docs.pypi.org/trusted-publishers/adding-a-publisher/
+  deploy:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: [pre-commit, ubuntu-26_04, ubuntu-24_04, ubuntu-22_04]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/xdot/
+    permissions:
+      contents: write  # gh release create
+      id-token: write  # Trusted Publishing
     steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # all history and tags, for the release notes
+    - name: Check the tag matches the version
+      env:
+        TAG: ${{ github.ref_name }}
+      run: |
+        version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+        if [ "$TAG" != "$version" ]; then
+          echo "::error::tag $TAG does not match version $version in pyproject.toml"
+          exit 1
+        fi
+    # The distributions built and checked by the Ubuntu 26.04 job.
     - uses: actions/download-artifact@v8
       with:
         name: dist
         path: dist
-    - uses: pypa/gh-action-pypi-publish@release/v1
+    - name: Publish to PyPI
+      uses: pypa/gh-action-pypi-publish@release/v1
       with:
-        user: ${{ secrets.PYPI_USERNAME }}
-        password: ${{ secrets.PYPI_PASSWORD }}
+        skip-existing: true  # so that a failed release can be re-run
+    - name: Create release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.ref_name }}
+      run: |
+        # List every commit since the previous tag, since most changes don't
+        # come through pull requests; --generate-notes adds the PRs after it.
+        if previous=$(git describe --tags --abbrev=0 --match '[0-9]*' "$TAG^"); then
+          range=$previous..$TAG
+        else
+          previous='the start'
+          range=$TAG
+        fi
+        {
+          echo "## Commits since $previous"
+          echo
+          git log --reverse --format='- %s (%h)' "$range"
+        } > notes.md
+        gh release create "$TAG" --title "$TAG" --notes-file notes.md --generate-notes dist/*
 
   # Merge Dependabot's patch and minor updates once the checks passed.  The
   # merge is made with GITHUB_TOKEN, so it doesn't trigger a CI run on main.

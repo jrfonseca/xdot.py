@@ -68,4 +68,4 @@ Tooltips go through the static `TooltipContext` in `actions.py`. The Graphviz `t
 - A change that alters rendering on purpose is labelled `rendering-change` when it goes through a PR, and the pixel report is reviewed.
 - Keep the public embedding API stable (`DotWidget`, `DotWindow`, `on_click`, `on_hover`, `error_dialog`, `set_dotcode`, `set_xdotcode`, the `xdot.dot.parser.XDotParser` re-export): other applications subclass it.
 - The apt package lists in `.github/workflows/build.yml` are parsed by `docker-test.sh`: keep each job's `apt-install` step as a single `run:` line.
-- The version is written by hand in `pyproject.toml`; release tags are bare `X.Y` (e.g. `1.7`).
+- The version is written by hand in `pyproject.toml`; release tags are bare `X.Y` (e.g. `1.7`). To release: bump the version, commit, and push the tag once CI passed on that commit. The `deploy` job in `build.yml` checks the tag against the version, publishes the distributions built on Ubuntu 26.04 to PyPI (Trusted Publishing, environment `pypi`, limited to tags matching `[0-9]*`) and creates the GitHub Release with the commits since the previous tag.
