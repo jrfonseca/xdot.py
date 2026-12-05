@@ -551,8 +551,7 @@ class BezierShape(Shape):
                     + t**3 * y3
                     - y
                 ) ** 2
-                if squared_distance < min_squared_distance:
-                    min_squared_distance = squared_distance
+                min_squared_distance = min(min_squared_distance, squared_distance)
 
             x0 = x3
             y0 = y3

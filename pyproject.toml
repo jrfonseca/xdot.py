@@ -61,7 +61,6 @@ ignore = [
     "I001",  # unsorted-imports (20)
     "ISC004",  # implicit-string-concatenation-in-collection-literal (1)
     "PLR1716",  # boolean-chained-comparison (4)
-    "PLR1730",  # if-stmt-min-max (1)
     "PLW1510",  # subprocess-run-without-check (1)
     "RUF012",  # mutable-class-default (8)
     "RUF059",  # unused-unpacked-variable (7)
