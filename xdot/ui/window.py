@@ -23,6 +23,7 @@ import time
 import operator
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
@@ -53,7 +54,7 @@ class DotWidget(Gtk.DrawingArea):
     __gsignals__ = {
         'clicked': (GObject.SignalFlags.RUN_LAST, None, (str, object)),
         'error': (GObject.SignalFlags.RUN_LAST, None, (str,)),
-        'history': (GObject.SignalFlags.RUN_LAST, None, (bool, bool))
+        'history': (GObject.SignalFlags.RUN_LAST, None, (bool, bool)),
     }
 
     filter = 'dot'
@@ -70,15 +71,18 @@ class DotWidget(Gtk.DrawingArea):
         self.set_can_focus(True)
 
         self.connect("draw", self.on_draw)
-        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK |
-                        Gdk.EventMask.BUTTON_RELEASE_MASK)
+        self.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+        )
         self.connect("button-press-event", self.on_area_button_press)
         self.connect("button-release-event", self.on_area_button_release)
-        self.add_events(Gdk.EventMask.POINTER_MOTION_MASK |
-                        Gdk.EventMask.POINTER_MOTION_HINT_MASK |
-                        Gdk.EventMask.BUTTON_RELEASE_MASK |
-                        Gdk.EventMask.SCROLL_MASK |
-                        Gdk.EventMask.SMOOTH_SCROLL_MASK)
+        self.add_events(
+            Gdk.EventMask.POINTER_MOTION_MASK
+            | Gdk.EventMask.POINTER_MOTION_HINT_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
+            | Gdk.EventMask.SCROLL_MASK
+            | Gdk.EventMask.SMOOTH_SCROLL_MASK
+        )
         self.connect("motion-notify-event", self.on_area_motion_notify)
         self.connect("scroll-event", self.on_area_scroll_event)
         self.connect("size-allocate", self.on_area_size_allocate)
@@ -120,7 +124,7 @@ class DotWidget(Gtk.DrawingArea):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 shell=False,
-                universal_newlines=False
+                universal_newlines=False,
             )
         except OSError as exc:
             error = '%s: %s' % (self.filter, exc.strerror)
@@ -171,9 +175,11 @@ class DotWidget(Gtk.DrawingArea):
         assert isinstance(xdotcode, bytes)
 
         if self.graphviz_version is None and self.filter is not None:
-            stdout = subprocess.check_output([self.filter, '-V'], stderr=subprocess.STDOUT)
+            stdout = subprocess.check_output(
+                [self.filter, '-V'], stderr=subprocess.STDOUT
+            )
             stdout = stdout.rstrip()
-            mo = re.match(br'^.* - .* version (?P<version>.*) \(.*\)$', stdout)
+            mo = re.match(rb'^.* - .* version (?P<version>.*) \(.*\)$', stdout)
             assert mo
             self.graphviz_version = mo.group('version').decode('ascii')
 
@@ -225,8 +231,9 @@ class DotWidget(Gtk.DrawingArea):
 
     def on_draw(self, widget, cr):
         rect = self.get_allocation()
-        Gtk.render_background(self.get_style_context(), cr, 0, 0,
-                              rect.width, rect.height)
+        Gtk.render_background(
+            self.get_style_context(), cr, 0, 0, rect.width, rect.height
+        )
 
         cr.save()
         self._draw_graph(cr, rect)
@@ -257,17 +264,17 @@ class DotWidget(Gtk.DrawingArea):
 
     def zoom_image(self, zoom_ratio, center=False, pos=None):
         # Constrain zoom ratio to a sane range to prevent numeric instability.
-        zoom_ratio = min(zoom_ratio, 1E4)
-        zoom_ratio = max(zoom_ratio, 1E-6)
+        zoom_ratio = min(zoom_ratio, 1e4)
+        zoom_ratio = max(zoom_ratio, 1e-6)
 
         if center:
-            self.x = self.graph.width/2
-            self.y = self.graph.height/2
+            self.x = self.graph.width / 2
+            self.y = self.graph.height / 2
         elif pos is not None:
             rect = self.get_allocation()
             x, y = pos
-            x -= 0.5*rect.width
-            y -= 0.5*rect.height
+            x -= 0.5 * rect.width
+            y -= 0.5 * rect.height
             self.x += x / self.zoom_ratio - x / zoom_ratio
             self.y += y / self.zoom_ratio - y / zoom_ratio
         self.zoom_ratio = zoom_ratio
@@ -282,8 +289,7 @@ class DotWidget(Gtk.DrawingArea):
             self.zoom_ratio *= self.ZOOM_INCREMENT
         else:
             self.zoom_ratio = min(
-                float(rect.width)/float(width),
-                float(rect.height)/float(height)
+                float(rect.width) / float(width), float(rect.height) / float(height)
             )
         self.zoom_to_fit_on_resize = False
         self.x = (x1 + x2) / 2
@@ -297,8 +303,8 @@ class DotWidget(Gtk.DrawingArea):
         rect.width -= 2 * self.ZOOM_TO_FIT_MARGIN
         rect.height -= 2 * self.ZOOM_TO_FIT_MARGIN
         zoom_ratio = min(
-            float(rect.width)/float(self.graph.width),
-            float(rect.height)/float(self.graph.height)
+            float(rect.width) / float(self.graph.width),
+            float(rect.height) / float(self.graph.height),
         )
         self.zoom_image(zoom_ratio, center=True)
         self.zoom_to_fit_on_resize = True
@@ -322,31 +328,31 @@ class DotWidget(Gtk.DrawingArea):
 
     def on_key_press_event(self, widget, event):
         if event.keyval == Gdk.KEY_Left:
-            self.x -= self.POS_INCREMENT/self.zoom_ratio
+            self.x -= self.POS_INCREMENT / self.zoom_ratio
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Right:
-            self.x += self.POS_INCREMENT/self.zoom_ratio
+            self.x += self.POS_INCREMENT / self.zoom_ratio
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Up:
-            self.y -= self.POS_INCREMENT/self.zoom_ratio
+            self.y -= self.POS_INCREMENT / self.zoom_ratio
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Down:
-            self.y += self.POS_INCREMENT/self.zoom_ratio
+            self.y += self.POS_INCREMENT / self.zoom_ratio
             self.queue_draw()
             return True
-        if event.keyval in (Gdk.KEY_Page_Up,
-                            Gdk.KEY_plus,
-                            Gdk.KEY_equal,
-                            Gdk.KEY_KP_Add):
+        if event.keyval in (
+            Gdk.KEY_Page_Up,
+            Gdk.KEY_plus,
+            Gdk.KEY_equal,
+            Gdk.KEY_KP_Add,
+        ):
             self.zoom_image(self.zoom_ratio * self.ZOOM_INCREMENT)
             self.queue_draw()
             return True
-        if event.keyval in (Gdk.KEY_Page_Down,
-                            Gdk.KEY_minus,
-                            Gdk.KEY_KP_Subtract):
+        if event.keyval in (Gdk.KEY_Page_Down, Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
             self.zoom_image(self.zoom_ratio / self.ZOOM_INCREMENT)
             self.queue_draw()
             return True
@@ -434,8 +440,10 @@ class DotWidget(Gtk.DrawingArea):
         # for gtk's clicked event instead?
         deltax = self.pressx - event.x
         deltay = self.pressy - event.y
-        return (time.time() < self.presstime + click_timeout and
-                math.hypot(deltax, deltay) < click_fuzz)
+        return (
+            time.time() < self.presstime + click_timeout
+            and math.hypot(deltax, deltay) < click_fuzz
+        )
 
     def on_click(self, element, event):
         """Override this method in subclass to process
@@ -490,16 +498,19 @@ class DotWidget(Gtk.DrawingArea):
 
     def on_area_scroll_event(self, area, event):
         if event.direction == Gdk.ScrollDirection.UP:
-            self.zoom_image(self.zoom_ratio * self.ZOOM_INCREMENT,
-                            pos=(event.x, event.y))
+            self.zoom_image(
+                self.zoom_ratio * self.ZOOM_INCREMENT, pos=(event.x, event.y)
+            )
             return True
         elif event.direction == Gdk.ScrollDirection.DOWN:
-            self.zoom_image(self.zoom_ratio / self.ZOOM_INCREMENT,
-                            pos=(event.x, event.y))
+            self.zoom_image(
+                self.zoom_ratio / self.ZOOM_INCREMENT, pos=(event.x, event.y)
+            )
         else:
             deltas = event.get_scroll_deltas()
-            self.zoom_image(self.zoom_ratio * (1 - deltas.delta_y / 10),
-                            pos=(event.x, event.y))
+            self.zoom_image(
+                self.zoom_ratio * (1 - deltas.delta_y / 10), pos=(event.x, event.y)
+            )
             return True
         return False
 
@@ -528,10 +539,7 @@ class DotWidget(Gtk.DrawingArea):
         self.animation.start()
 
     def history_changed(self):
-        self.emit(
-            'history',
-            bool(self.history_back),
-            bool(self.history_forward))
+        self.emit('history', bool(self.history_back), bool(self.history_forward))
 
     def on_go_back(self, action=None):
         try:
@@ -553,8 +561,8 @@ class DotWidget(Gtk.DrawingArea):
 
     def window2graph(self, x, y):
         rect = self.get_allocation()
-        x -= 0.5*rect.width
-        y -= 0.5*rect.height
+        x -= 0.5 * rect.width
+        y -= 0.5 * rect.height
         x /= self.zoom_ratio
         y /= self.zoom_ratio
         x += self.x
@@ -573,13 +581,12 @@ class DotWidget(Gtk.DrawingArea):
         x, y = self.window2graph(x, y)
         return self.graph.get_url(x, y, self.hit_radius)
 
-    def get_jump(self, x, y, to_dst = False):
+    def get_jump(self, x, y, to_dst=False):
         x, y = self.window2graph(x, y)
         return self.graph.get_jump(x, y, self.hit_radius, to_dst)
 
 
 class DotWindow(Gtk.Window):
-
     base_title = 'Dot Viewer'
 
     def __init__(self, widget=None, width=512, height=512):
@@ -610,9 +617,15 @@ class DotWindow(Gtk.Window):
         self._add_action('zoom-out', self.dotwidget.on_zoom_out)
         self._add_action('zoom-fit', self.dotwidget.on_zoom_fit)
         self._add_action('zoom-100', self.dotwidget.on_zoom_100)
-        self.back_action = self._add_action('back', self.dotwidget.on_go_back, enabled=False)
-        self.forward_action = self._add_action('forward', self.dotwidget.on_go_forward, enabled=False)
-        self.find_next_action = self._add_action('find-next', self.on_find_next, enabled=False)
+        self.back_action = self._add_action(
+            'back', self.dotwidget.on_go_back, enabled=False
+        )
+        self.forward_action = self._add_action(
+            'forward', self.dotwidget.on_go_forward, enabled=False
+        )
+        self.find_next_action = self._add_action(
+            'find-next', self.on_find_next, enabled=False
+        )
 
         self.toolbar = toolbar = Gtk.Toolbar()
 
@@ -621,13 +634,16 @@ class DotWindow(Gtk.Window):
         find_toolitem = Gtk.ToolItem()
         find_toolitem.set_tooltip_text("Find a node by name")
         self.textentry = Gtk.Entry()
-        self.textentry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, 'edit-find')
+        self.textentry.set_icon_from_icon_name(
+            Gtk.EntryIconPosition.PRIMARY, 'edit-find'
+        )
         find_toolitem.add(self.textentry)
         toolbar.insert(find_toolitem, -1)
 
         self._add_separator(draw=False)
         self.find_next_toolitem = self._add_button(
-            'find-next', 'go-next', 'Next Result', 'Move to the next search result')
+            'find-next', 'go-next', 'Next Result', 'Move to the next search result'
+        )
         self._add_separator(draw=False)
 
         findstatus_toolitem = Gtk.ToolItem()
@@ -638,10 +654,16 @@ class DotWindow(Gtk.Window):
 
         self._add_separator()
         self._add_button('open', 'document-open', '_Open', 'Open dot-file')
-        self._add_button('export', 'document-save-as', 'Save _As', 'Export graph to other format')
+        self._add_button(
+            'export', 'document-save-as', 'Save _As', 'Export graph to other format'
+        )
         self._add_button('reload', 'view-refresh', '_Refresh', 'Reload graph')
-        self._add_button('print', 'document-print', '_Print',
-                         'Prints the currently visible part of the graph')
+        self._add_button(
+            'print',
+            'document-print',
+            '_Print',
+            'Prints the currently visible part of the graph',
+        )
         self._add_separator()
         self._add_button('back', 'go-previous', '_Back', 'Go back')
         self._add_button('forward', 'go-next', '_Forward', 'Go forward')
@@ -649,7 +671,9 @@ class DotWindow(Gtk.Window):
         self._add_button('zoom-in', 'zoom-in', 'Zoom _In', 'Zoom in')
         self._add_button('zoom-out', 'zoom-out', 'Zoom _Out', 'Zoom out')
         self._add_button('zoom-fit', 'zoom-fit-best', 'Best _Fit', 'Fit zoom')
-        self._add_button('zoom-100', 'zoom-original', '_Normal Size', 'Reset zoom level')
+        self._add_button(
+            'zoom-100', 'zoom-original', '_Normal Size', 'Reset zoom level'
+        )
 
         vbox.pack_start(toolbar, False, False, 0)
         vbox.pack_start(self.dotwidget, True, True, 0)
@@ -659,9 +683,8 @@ class DotWindow(Gtk.Window):
         self.set_focus(self.dotwidget)
 
         self.textentry.set_activates_default(True)
-        self.textentry.connect("activate", self.textentry_activate, self.textentry);
-        self.textentry.connect("changed", self.textentry_changed, self.textentry);
-
+        self.textentry.connect("activate", self.textentry_activate, self.textentry)
+        self.textentry.connect("changed", self.textentry_changed, self.textentry)
         self.show_all()
 
     def _add_action(self, name, handler, enabled=True):
@@ -679,8 +702,9 @@ class DotWindow(Gtk.Window):
         # The tool item itself must follow the action's state, because it sets
         # the sensitivity of its overflow menu item.
         action = self.actiongroup.lookup_action(action_name)
-        action.bind_property('enabled', button, 'sensitive',
-                             GObject.BindingFlags.SYNC_CREATE)
+        action.bind_property(
+            'enabled', button, 'sensitive', GObject.BindingFlags.SYNC_CREATE
+        )
         self.toolbar.insert(button, -1)
         return button
 
@@ -697,7 +721,9 @@ class DotWindow(Gtk.Window):
         except re.error as err:
             sys.stderr.write('warning: re.compile() failed with error "%s"\n' % err)
             return []
-        for element in dot_widget.graph.nodes + dot_widget.graph.edges + dot_widget.graph.shapes:
+        for element in (
+            dot_widget.graph.nodes + dot_widget.graph.edges + dot_widget.graph.shapes
+        ):
             if element.search_text(regexp):
                 found_items.append(element)
         return sorted(found_items, key=operator.methodcaller('get_text'))
@@ -761,11 +787,14 @@ class DotWindow(Gtk.Window):
             self.error_dialog(str(ex))
 
     def on_open(self, action):
-        chooser = Gtk.FileChooserDialog(transient_for=self,
-                                        title="Open Graphviz File",
-                                        action=Gtk.FileChooserAction.OPEN)
-        chooser.add_buttons("_Cancel", Gtk.ResponseType.CANCEL,
-                            "_Open", Gtk.ResponseType.OK)
+        chooser = Gtk.FileChooserDialog(
+            transient_for=self,
+            title="Open Graphviz File",
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        chooser.add_buttons(
+            "_Cancel", Gtk.ResponseType.CANCEL, "_Open", Gtk.ResponseType.OK
+        )
         chooser.set_default_response(Gtk.ResponseType.OK)
         chooser.set_current_folder(self.last_open_dir)
         filter = Gtk.FileFilter()
@@ -793,7 +822,8 @@ class DotWindow(Gtk.Window):
             # already xdot (no filter).
             self.dotwidget.filter or 'dot',
             '-T' + format_,
-            '-o', filename,
+            '-o',
+            filename,
         ]
         # Feed the code being shown, as there is no file to read when it
         # came from standard input, and the file may have changed since.
@@ -821,9 +851,11 @@ class DotWindow(Gtk.Window):
         chooser = Gtk.FileChooserDialog(
             transient_for=self,
             title="Export to other file format.",
-            action=Gtk.FileChooserAction.SAVE)
-        chooser.add_buttons("_Cancel", Gtk.ResponseType.CANCEL,
-                            "_Save", Gtk.ResponseType.OK)
+            action=Gtk.FileChooserAction.SAVE,
+        )
+        chooser.add_buttons(
+            "_Cancel", Gtk.ResponseType.CANCEL, "_Save", Gtk.ResponseType.OK
+        )
         chooser.set_default_response(Gtk.ResponseType.OK)
         chooser.set_current_folder(self.last_open_dir)
 
@@ -848,15 +880,16 @@ class DotWindow(Gtk.Window):
         else:
             chooser.destroy()
 
-
     def on_reload(self, action):
         self.dotwidget.reload()
 
     def error_dialog(self, message):
-        dlg = Gtk.MessageDialog(transient_for=self,
-                                message_type=Gtk.MessageType.ERROR,
-                                text=message,
-                                buttons=Gtk.ButtonsType.OK)
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            message_type=Gtk.MessageType.ERROR,
+            text=message,
+            buttons=Gtk.ButtonsType.OK,
+        )
         dlg.set_title(self.base_title)
         dlg.run()
         dlg.destroy()

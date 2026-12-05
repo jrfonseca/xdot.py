@@ -19,7 +19,6 @@
 
 They don't open windows, but importing xdot.ui still needs a display."""
 
-
 import warnings
 
 import pytest
@@ -33,8 +32,8 @@ from xdot.dot.parser import DotParser
 # DotParser
 #
 
-class RecordingParser(DotParser):
 
+class RecordingParser(DotParser):
     def __init__(self, dotcode):
         DotParser.__init__(self, DotLexer(buf=dotcode, filename='g.dot'))
         self.graphs = []
@@ -96,15 +95,19 @@ def test_subgraphs():
 def test_extra_graphs_ignored(capsys):
     p = parse(b'digraph { a } digraph { b }')
     assert p.nodes == [(b'a', {})]
-    assert capsys.readouterr().err == \
-        'warning: g.dot:1:15: ignoring extra token digraph\n'
+    assert (
+        capsys.readouterr().err == 'warning: g.dot:1:15: ignoring extra token digraph\n'
+    )
 
 
-@pytest.mark.parametrize('dotcode, message', [
-    (b'digraph {\n  a -> ;\n}', 'g.dot:2:8:unexpected token ;'),
-    (b'digraph {\n  a -> b', 'g.dot:2:9:unexpected end of file'),
-    (b'digraph', 'g.dot:1:8:unexpected end of file'),
-])
+@pytest.mark.parametrize(
+    'dotcode, message',
+    [
+        (b'digraph {\n  a -> ;\n}', 'g.dot:2:8:unexpected token ;'),
+        (b'digraph {\n  a -> b', 'g.dot:2:9:unexpected end of file'),
+        (b'digraph', 'g.dot:1:8:unexpected end of file'),
+    ],
+)
 def test_parse_error(dotcode, message):
     with pytest.raises(ParseError) as excinfo:
         parse(dotcode)
@@ -119,8 +122,10 @@ def test_parse_error_without_location():
 # XDotParser
 #
 
+
 def xdot_graph(node_draw=b'', graph_attrs=b'', edge=b''):
     from xdot.ui._xdotparser import XDotParser
+
     draw = (node_draw + b' e 50 50 10 10').strip()
     xdotcode = b'''digraph {
         graph [bb="0,0,100,100" %s];
@@ -135,28 +140,34 @@ def xdot_text(s):
     return b'%d -%s' % (len(s), s)
 
 
-@pytest.mark.parametrize('color, expected', [
-    ('#ff0000', (1.0, 0.0, 0.0, 1.0)),
-    ('#00ff0080', (0.0, 1.0, 0.0, 128 / 255)),
-    ('0.0,1.0,1.0', (1.0, 0.0, 0.0, 1.0)),
-    ('0.0 1.0 1.0', (1.0, 0.0, 0.0, 1.0)),
-    ('.5, 1, 1', (0.0, 1.0, 1.0, 1.0)),
-    ('navajowhite', (1.0, 0xde / 255, 0xad / 255, 1.0)),
-])
+@pytest.mark.parametrize(
+    'color, expected',
+    [
+        ('#ff0000', (1.0, 0.0, 0.0, 1.0)),
+        ('#00ff0080', (0.0, 1.0, 0.0, 128 / 255)),
+        ('0.0,1.0,1.0', (1.0, 0.0, 0.0, 1.0)),
+        ('0.0 1.0 1.0', (1.0, 0.0, 0.0, 1.0)),
+        ('.5, 1, 1', (0.0, 1.0, 1.0, 1.0)),
+        ('navajowhite', (1.0, 0xDE / 255, 0xAD / 255, 1.0)),
+    ],
+)
 def test_color(color, expected):
     graph = xdot_graph(b'c ' + xdot_text(color) + b' C ' + xdot_text(color))
-    shape, = graph.nodes[0].shapes
+    (shape,) = graph.nodes[0].shapes
     assert shape.pen.color == approx(expected, abs=1e-4)
     assert shape.pen.fillcolor == approx(expected, abs=1e-4)
 
 
-@pytest.mark.parametrize('color, warning', [
-    ('[#ff0000;0.5:#0000ff]', 'color gradients not supported'),
-    ('nosuchcolor', "unknown color 'nosuchcolor'"),
-])
+@pytest.mark.parametrize(
+    'color, warning',
+    [
+        ('[#ff0000;0.5:#0000ff]', 'color gradients not supported'),
+        ('nosuchcolor', "unknown color 'nosuchcolor'"),
+    ],
+)
 def test_unsupported_color(color, warning, capsys):
     graph = xdot_graph(b'c ' + xdot_text(color))
-    shape, = graph.nodes[0].shapes
+    (shape,) = graph.nodes[0].shapes
     # The pen keeps its previous (default) color
     assert shape.pen.color == (0.0, 0.0, 0.0, 1.0)
     assert warning in capsys.readouterr().err
@@ -164,7 +175,9 @@ def test_unsupported_color(color, warning, capsys):
 
 def test_outputorder():
     assert xdot_graph().outputorder == 'breadthfirst'
-    assert xdot_graph(graph_attrs=b', outputorder=edgesfirst').outputorder == 'edgesfirst'
+    assert (
+        xdot_graph(graph_attrs=b', outputorder=edgesfirst').outputorder == 'edgesfirst'
+    )
 
 
 def test_newer_xdotversion_warns(capsys):
@@ -180,6 +193,7 @@ def test_edge_without_pos_is_skipped():
 def test_dot_parser_reexport():
     import xdot.dot.parser
     from xdot.ui._xdotparser import XDotParser
+
     assert xdot.dot.parser.XDotParser is XDotParser
     assert not hasattr(xdot.dot.parser, 'NoSuchThing')
 
@@ -188,8 +202,10 @@ def test_dot_parser_reexport():
 # Colors
 #
 
+
 def test_lookup_color(capsys):
     from xdot.ui.colors import lookup_color
+
     assert lookup_color('white') == (1.0, 1.0, 1.0, 1.0)
     assert lookup_color('nosuchcolor') is None
     assert "unknown color 'nosuchcolor'" in capsys.readouterr().err
@@ -199,9 +215,11 @@ def test_lookup_color(capsys):
 # Package
 #
 
+
 def test_deprecated_top_level_names():
     import xdot
     import xdot.ui
+
     with pytest.warns(UserWarning, match=r'^xdot.DotWidget is deprecated'):
         assert xdot.DotWidget is xdot.ui.DotWidget
     with warnings.catch_warnings():

@@ -27,7 +27,6 @@ HTML_ID = 2
 
 
 class Token:
-
     def __init__(self, type, text, line, col):
         self.type = type
         self.text = text
@@ -36,7 +35,6 @@ class Token:
 
 
 class ParseError(Exception):
-
     def __init__(self, msg=None, filename=None, line=None, col=None):
         self.msg = msg
         self.filename = filename
@@ -44,18 +42,21 @@ class ParseError(Exception):
         self.col = col
 
     def __str__(self):
-        return ':'.join([str(part) for part in
-                         (self.filename, self.line, self.col, self.msg)
-                         if part is not None])
+        return ':'.join(
+            [
+                str(part)
+                for part in (self.filename, self.line, self.col, self.msg)
+                if part is not None
+            ]
+        )
 
 
 class Lexer:
-
     # should be overridden by derived classes
     scanner = None
     tabsize = 8
 
-    newline_re = re.compile(br'\r\n?|\n')
+    newline_re = re.compile(rb'\r\n?|\n')
 
     def __init__(self, buf=None, pos=0, filename=None, fp=None):
         if fp is not None:
@@ -132,7 +133,6 @@ class Lexer:
 
 
 class DotLexer(Lexer):
-
     scanner = DotScanner()
 
     def filter(self, type, text):

@@ -40,7 +40,7 @@ class XDotAttrParser:
         # output failed to properly escape it.  See also
         # https://github.com/jrfonseca/xdot.py/issues/92
         if not broken_backslashes:
-            buf = re.sub(br'\\(.)', br'\1', buf)
+            buf = re.sub(rb'\\(.)', rb'\1', buf)
 
         self.parser = parser
         self.buf = buf
@@ -58,14 +58,14 @@ class XDotAttrParser:
             # Graphviz always ends ops with a space, but hand-written xdot
             # may not
             pos = len(self.buf)
-        res = self.buf[self.pos:pos]
+        res = self.buf[self.pos : pos]
         self.pos = pos + 1
         self.skip_space()
         res = res.decode('utf-8')
         return res
 
     def skip_space(self):
-        while self.pos < len(self.buf) and self.buf[self.pos:self.pos+1].isspace():
+        while self.pos < len(self.buf) and self.buf[self.pos : self.pos + 1].isspace():
             self.pos += 1
 
     def read_int(self):
@@ -83,7 +83,7 @@ class XDotAttrParser:
         num = self.read_int()
         pos = self.buf.find(b"-", self.pos) + 1
         self.pos = pos + num
-        res = self.buf[pos:self.pos]
+        res = self.buf[pos : self.pos]
         self.skip_space()
         res = res.decode('utf-8')
         return res
@@ -101,7 +101,7 @@ class XDotAttrParser:
         c = self.read_text()
         c1 = c[:1]
         if c1 == '#':
-            hex2float = lambda h: float(int(h, 16)/255.0)
+            hex2float = lambda h: float(int(h, 16) / 255.0)
             r = hex2float(c[1:3])
             g = hex2float(c[3:5])
             b = hex2float(c[5:7])
@@ -210,9 +210,9 @@ class XDotAttrParser:
         if style == "solid":
             self.pen.dash = ()
         elif style == "dashed":
-            self.pen.dash = (6, )       # 6pt on, 6pt off
+            self.pen.dash = (6,)  # 6pt on, 6pt off
         elif style == "dotted":
-            self.pen.dash = (2, 4)       # 2pt on, 4pt off
+            self.pen.dash = (2, 4)  # 2pt on, 4pt off
 
     def handle_font(self, size, name):
         self.pen.fontsize = size
@@ -235,7 +235,9 @@ class XDotAttrParser:
     def handle_ellipse(self, x0, y0, w, h, filled=False):
         if filled:
             # xdot uses this to mean "draw a filled shape with an outline"
-            self.shapes.append(elements.EllipseShape(self.pen, x0, y0, w, h, filled=True))
+            self.shapes.append(
+                elements.EllipseShape(self.pen, x0, y0, w, h, filled=True)
+            )
         self.shapes.append(elements.EllipseShape(self.pen, x0, y0, w, h))
 
     def handle_image(self, x0, y0, w, h, path):
@@ -258,7 +260,6 @@ class XDotAttrParser:
 
 
 class XDotParser(DotParser):
-
     XDOTVERSION = '1.7'
 
     def __init__(self, xdotcode, graphviz_version=None):
@@ -267,8 +268,9 @@ class XDotParser(DotParser):
 
         # https://github.com/jrfonseca/xdot.py/issues/92
         self.broken_backslashes = False
-        if graphviz_version is not None and \
-                Version(graphviz_version) < Version("2.46.0"):
+        if graphviz_version is not None and Version(graphviz_version) < Version(
+            "2.46.0"
+        ):
             self.broken_backslashes = True
 
         self.charset = 'utf-8'
@@ -291,8 +293,10 @@ class XDotParser(DotParser):
                 pass
             else:
                 if float(xdotversion) > float(self.XDOTVERSION):
-                    sys.stderr.write('warning: xdot version %s, but supported is %s\n' %
-                                     (xdotversion, self.XDOTVERSION))
+                    sys.stderr.write(
+                        'warning: xdot version %s, but supported is %s\n'
+                        % (xdotversion, self.XDOTVERSION)
+                    )
 
             try:
                 self.charset = attrs['charset'].decode('ascii')
@@ -377,8 +381,8 @@ class XDotParser(DotParser):
             return
 
         x, y = self.parse_node_pos(pos)
-        w = float(attrs.get('width', 0))*72
-        h = float(attrs.get('height', 0))*72
+        w = float(attrs.get('width', 0)) * 72
+        h = float(attrs.get('height', 0)) * 72
         shapes = []
         for attr in ("_draw_", "_ldraw_"):
             if attr in attrs:
@@ -408,22 +412,36 @@ class XDotParser(DotParser):
             dst = self.node_by_name[dst_id]
             tooltip = self.interpret_esc_nl(self.decode_attr(attrs, 'tooltip'))
 
-            edge_url = (self.decode_attr(attrs, 'edgeURL') or self.decode_attr(attrs, 'edgehref') or
-                        self.decode_attr(attrs, 'URL') or self.decode_attr(attrs, 'href'))
-            head_url = self.decode_attr(attrs, 'headURL') or self.decode_attr(attrs, 'headhref')
-            tail_url = self.decode_attr(attrs, 'tailURL') or self.decode_attr(attrs, 'tailhref')
+            edge_url = (
+                self.decode_attr(attrs, 'edgeURL')
+                or self.decode_attr(attrs, 'edgehref')
+                or self.decode_attr(attrs, 'URL')
+                or self.decode_attr(attrs, 'href')
+            )
+            head_url = self.decode_attr(attrs, 'headURL') or self.decode_attr(
+                attrs, 'headhref'
+            )
+            tail_url = self.decode_attr(attrs, 'tailURL') or self.decode_attr(
+                attrs, 'tailhref'
+            )
             url = {
                 'body': edge_url,
                 'head': head_url or edge_url,
-                'tail': tail_url or edge_url
+                'tail': tail_url or edge_url,
             }
 
             self.edges.append(elements.Edge(src, dst, points, shapes, tooltip, url))
 
     def parse(self):
         DotParser.parse(self)
-        return elements.Graph(self.width, self.height, self.shapes,
-                              self.nodes, self.edges, self.outputorder)
+        return elements.Graph(
+            self.width,
+            self.height,
+            self.shapes,
+            self.nodes,
+            self.edges,
+            self.outputorder,
+        )
 
     def parse_node_pos(self, pos):
         x, y = pos.split(b",")
@@ -444,6 +462,6 @@ class XDotParser(DotParser):
 
     def transform(self, x, y):
         # XXX: this is not the right place for this code
-        x = (x + self.xoffset)*self.xscale
-        y = (y + self.yoffset)*self.yscale
+        x = (x + self.xoffset) * self.xscale
+        y = (y + self.yoffset) * self.yscale
         return x, y

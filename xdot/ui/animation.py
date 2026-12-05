@@ -17,6 +17,7 @@ import math
 import time
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
@@ -24,7 +25,6 @@ from gi.repository import GLib
 
 
 class Animation:
-
     step = 0.03  # seconds
 
     def __init__(self, dot_widget):
@@ -55,7 +55,6 @@ class Animation:
 
 
 class NoAnimation(Animation):
-
     def start(self):
         pass
 
@@ -64,7 +63,6 @@ class NoAnimation(Animation):
 
 
 class LinearAnimation(Animation):
-
     duration = 0.6
 
     def start(self):
@@ -74,14 +72,13 @@ class LinearAnimation(Animation):
     def tick(self):
         t = (time.time() - self.started) / self.duration
         self.animate(max(0, min(t, 1)))
-        return (t < 1)
+        return t < 1
 
     def animate(self, t):
         pass
 
 
 class MoveToAnimation(LinearAnimation):
-
     def __init__(self, dot_widget, target_x, target_y):
         Animation.__init__(self, dot_widget)
         self.source_x = dot_widget.x
@@ -98,7 +95,6 @@ class MoveToAnimation(LinearAnimation):
 
 
 class ZoomToAnimation(MoveToAnimation):
-
     def __init__(self, dot_widget, target_x, target_y):
         MoveToAnimation.__init__(self, dot_widget, target_x, target_y)
         self.source_zoom = dot_widget.zoom_ratio
@@ -107,8 +103,9 @@ class ZoomToAnimation(MoveToAnimation):
 
         middle_zoom = 0.5 * (self.source_zoom + self.target_zoom)
 
-        distance = math.hypot(self.source_x - self.target_x,
-                              self.source_y - self.target_y)
+        distance = math.hypot(
+            self.source_x - self.target_x, self.source_y - self.target_y
+        )
         rect = self.dot_widget.get_allocation()
         visible = min(rect.width, rect.height) / self.dot_widget.zoom_ratio
         visible *= 0.9
@@ -118,6 +115,6 @@ class ZoomToAnimation(MoveToAnimation):
 
     def animate(self, t):
         a, b, c = self.source_zoom, self.extra_zoom, self.target_zoom
-        self.dot_widget.zoom_ratio = c*t + b*t*(1 - t) + a*(1 - t)
+        self.dot_widget.zoom_ratio = c * t + b * t * (1 - t) + a * (1 - t)
         self.dot_widget.zoom_to_fit_on_resize = False
         MoveToAnimation.animate(self, t)

@@ -20,7 +20,6 @@
 main() runs in-process with Gtk.main stubbed out, so it returns as soon as
 the window is set up."""
 
-
 import io
 import signal
 import subprocess
@@ -43,7 +42,6 @@ def run_main(monkeypatch):
     windows = []
 
     class RecordingWindow(DotWindow):
-
         def __init__(self, *args, **kwargs):
             self.errors = []
             DotWindow.__init__(self, *args, **kwargs)
@@ -61,7 +59,7 @@ def run_main(monkeypatch):
         monkeypatch.setattr(sys, 'argv', ['xdot'] + list(args))
         xdot.__main__.main()
         pump()
-        win, = windows
+        (win,) = windows
         assert win.errors == []
         return win
 
@@ -121,10 +119,13 @@ def test_geometry(run_main):
     assert win.get_default_size() == (300, 200)
 
 
-@pytest.mark.parametrize('args', [
-    ['-g', 'bogus'],
-    ['-f', 'nosuchfilter'],
-])
+@pytest.mark.parametrize(
+    'args',
+    [
+        ['-g', 'bogus'],
+        ['-f', 'nosuchfilter'],
+    ],
+)
 def test_bad_arguments(run_main, args, capsys):
     with pytest.raises(SystemExit) as excinfo:
         run_main(*args)

@@ -21,13 +21,13 @@ Every test fails if it logs a GLib/GTK warning, critical or error, or if an
 exception is raised inside a GTK callback (which PyGObject would otherwise
 only print)."""
 
-
 import sys
 import traceback
 
 import pytest
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 
@@ -44,9 +44,11 @@ from gi.repository import Gtk  # noqa: F401 (opens the default display)
 # GLib/GTK warnings are test failures
 #
 
-FATAL_LEVELS = GLib.LogLevelFlags.LEVEL_ERROR | \
-               GLib.LogLevelFlags.LEVEL_CRITICAL | \
-               GLib.LogLevelFlags.LEVEL_WARNING
+FATAL_LEVELS = (
+    GLib.LogLevelFlags.LEVEL_ERROR
+    | GLib.LogLevelFlags.LEVEL_CRITICAL
+    | GLib.LogLevelFlags.LEVEL_WARNING
+)
 
 # Warnings caused by the environment rather than by xdot.  Namely, the Ubuntu
 # 22.04 GitHub runners lack some of the stock icons used in the toolbar.
@@ -74,7 +76,8 @@ GLib.log_set_writer_func(_log_writer, None)
 def pytest_configure(config):
     if Gdk.Display.get_default() is None:
         raise pytest.UsageError(
-            'no display: run under tests/headless.sh, e.g. ./test.sh')
+            'no display: run under tests/headless.sh, e.g. ./test.sh'
+        )
 
 
 @pytest.fixture(autouse=True)
@@ -96,7 +99,9 @@ def gtk_checks(monkeypatch):
     if log_errors:
         problems.append('GLib/GTK warnings were logged:\n' + '\n'.join(log_errors))
     if exceptions:
-        problems.append('Exceptions were raised in GTK callbacks:\n' + '\n'.join(exceptions))
+        problems.append(
+            'Exceptions were raised in GTK callbacks:\n' + '\n'.join(exceptions)
+        )
     if problems:
         pytest.fail('\n\n'.join(problems), pytrace=False)
 
@@ -124,9 +129,13 @@ def make_window():
         window.error_dialog = window.errors.append
         window.set_dotcode(dotcode)
         window.show_all()
-        pump(lambda: widget.get_allocated_width() > 1 and
-             widget.get_window() is not None and
-             widget.get_window().is_viewable())
+        pump(
+            lambda: (
+                widget.get_allocated_width() > 1
+                and widget.get_window() is not None
+                and widget.get_window().is_viewable()
+            )
+        )
         pump()
         return window
 
@@ -142,7 +151,11 @@ def make_window():
 # Graph inputs for test_graphs.py
 #
 
+
 def pytest_addoption(parser):
-    parser.addoption('--graphs', nargs='+', metavar='PATH',
-                     help='graphs for test_graphs.py to test, instead of the '
-                          'ones in tests/')
+    parser.addoption(
+        '--graphs',
+        nargs='+',
+        metavar='PATH',
+        help='graphs for test_graphs.py to test, instead of the ones in tests/',
+    )

@@ -55,9 +55,8 @@ class Scanner:
         if self.ignorecase:
             flags |= re.IGNORECASE
         self.tokens_re = re.compile(
-            b'|'.join([b'(' + regexp + b')'
-                       for type, regexp, test_lit in self.tokens]),
-            flags
+            b'|'.join([b'(' + regexp + b')' for type, regexp, test_lit in self.tokens]),
+            flags,
         )
 
     def next(self, buf, pos):
@@ -72,36 +71,32 @@ class Scanner:
                 type = self.literals.get(text, type)
             return type, text, pos
         else:
-            c = buf[pos:pos+1]
+            c = buf[pos : pos + 1]
             return self.symbols.get(c, None), c, pos + 1
 
 
 class DotScanner(Scanner):
-
     # token regular expression table
     tokens = [
         # whitespace and comments
-        (SKIP,
-         br'[ \t\f\r\n\v]+|'
-         br'//[^\r\n]*|'
-         br'/\*.*?\*/|'
-         br'#[^\r\n]*',
-         False),
-
+        (
+            SKIP,
+            rb'[ \t\f\r\n\v]+|'
+            rb'//[^\r\n]*|'
+            rb'/\*.*?\*/|'
+            rb'#[^\r\n]*',
+            False,
+        ),
         # Alphanumeric IDs
-        (ID, br'[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*', True),
-
+        (ID, rb'[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*', True),
         # Numeric IDs
-        (ID, br'-?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)', False),
-
+        (ID, rb'-?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)', False),
         # String IDs
-        (STR_ID, br'"[^"\\]*(?:\\.[^"\\]*)*"', False),
-
+        (STR_ID, rb'"[^"\\]*(?:\\.[^"\\]*)*"', False),
         # HTML IDs
-        (HTML_ID, br'<[^<>]*(?:<[^<>]*>[^<>]*)*>', False),
-
+        (HTML_ID, rb'<[^<>]*(?:<[^<>]*>[^<>]*)*>', False),
         # Edge operators
-        (EDGE_OP, br'-[>-]', False),
+        (EDGE_OP, rb'-[>-]', False),
     ]
 
     # symbol table

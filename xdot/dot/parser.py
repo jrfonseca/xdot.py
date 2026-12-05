@@ -48,12 +48,12 @@ SUBGRAPH = 18
 def __getattr__(name: str):
     if name == "XDotParser":
         from ..ui._xdotparser import XDotParser
+
         return XDotParser
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class Parser:
-
     def __init__(self, lexer):
         self.lexer = lexer
         self.lookahead = next(self.lexer)
@@ -64,12 +64,14 @@ class Parser:
                 msg = 'unexpected end of file'
             else:
                 msg = 'unexpected token {}'.format(
-                    self.lookahead.text.decode('utf-8', 'replace'))
+                    self.lookahead.text.decode('utf-8', 'replace')
+                )
             raise ParseError(
                 msg=msg,
                 filename=self.lexer.filename,
                 line=self.lookahead.line,
-                col=self.lookahead.col)
+                col=self.lookahead.col,
+            )
 
     def skip(self, type):
         while self.lookahead.type != type:
@@ -78,7 +80,8 @@ class Parser:
                     msg='unexpected end of file',
                     filename=self.lexer.filename,
                     line=self.lookahead.line,
-                    col=self.lookahead.col)
+                    col=self.lookahead.col,
+                )
             self.consume()
 
     def consume(self):
@@ -88,18 +91,19 @@ class Parser:
 
 
 class DotParser(Parser):
-
     def parse(self):
         self.parse_graph()
         if self.lookahead.type != EOF:
             # Multiple graphs beyond the first are ignored
             # https://github.com/jrfonseca/xdot.py/issues/112
-            sys.stderr.write('warning: {}:{}:{}: ignoring extra token {}\n'.format(
-                self.lexer.filename,
-                self.lookahead.line,
-                self.lookahead.col,
-                self.lookahead.text.decode('utf-8', 'replace')
-            ))
+            sys.stderr.write(
+                'warning: {}:{}:{}: ignoring extra token {}\n'.format(
+                    self.lexer.filename,
+                    self.lookahead.line,
+                    self.lookahead.col,
+                    self.lookahead.text.decode('utf-8', 'replace'),
+                )
+            )
 
     def parse_graph(self):
         if self.lookahead.type == STRICT:

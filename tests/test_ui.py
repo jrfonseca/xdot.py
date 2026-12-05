@@ -26,7 +26,6 @@ Run with:
     tests/headless.sh python3 -m pytest tests/test_ui.py
 """
 
-
 import os
 import subprocess
 
@@ -35,6 +34,7 @@ import pytest
 from pytest import approx
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 
@@ -44,9 +44,21 @@ from xdot.ui import DotWidget
 from xdot.ui import actions, animation
 from xdot.ui.actions import TooltipContext
 
-from tests.gtkutil import pump, button, motion, click, drag, scroll, key, \
-    graph_to_window, window_center, wait_animation, press_widget, \
-    draw_now, pixel
+from tests.gtkutil import (
+    pump,
+    button,
+    motion,
+    click,
+    drag,
+    scroll,
+    key,
+    graph_to_window,
+    window_center,
+    wait_animation,
+    press_widget,
+    draw_now,
+    pixel,
+)
 
 
 #
@@ -85,6 +97,7 @@ FIND = b'''digraph {
 # Helpers
 #
 
+
 def set_view(widget, x, y, zoom_ratio=1.0):
     widget.zoom_image(zoom_ratio)
     widget.x, widget.y = x, y
@@ -116,6 +129,7 @@ def tooltip_visible():
 # Fixtures
 #
 
+
 @pytest.fixture
 def win(make_window):
     return make_window(SIMPLE)
@@ -137,7 +151,6 @@ def find_win(make_window):
 
 
 class ClickRecorder(DotWidget):
-
     def __init__(self):
         DotWidget.__init__(self)
         self.clicks = []
@@ -163,7 +176,10 @@ def find_key_win(request, make_window):
 
 def tool_button(win, action_name):
     for item in win.toolbar.get_children():
-        if isinstance(item, Gtk.ToolButton) and item.get_action_name() == 'win.' + action_name:
+        if (
+            isinstance(item, Gtk.ToolButton)
+            and item.get_action_name() == 'win.' + action_name
+        ):
             return item
     raise KeyError(action_name)
 
@@ -175,7 +191,7 @@ def button_sensitive(win, action_name):
 def open_overflow_menu(win):
     internal = []
     win.toolbar.forall(internal.append)
-    arrow, = [child for child in internal if isinstance(child, Gtk.ToggleButton)]
+    (arrow,) = [child for child in internal if isinstance(child, Gtk.ToggleButton)]
     alloc = arrow.get_allocation()
     # The toolbar pops up its menu from the arrow's button-press handler
     press_widget(arrow, alloc.x + alloc.width / 2, alloc.y + alloc.height / 2)
@@ -185,6 +201,7 @@ def open_overflow_menu(win):
 #
 # Load
 #
+
 
 def test_zoom_to_fit(win):
     w = win.dotwidget
@@ -198,6 +215,7 @@ def test_zoom_to_fit(win):
 #
 # Mouse
 #
+
 
 def test_pan(win):
     w = win.dotwidget
@@ -223,7 +241,7 @@ def test_zoom_drag(win):
     set_view(w, 100.0, 100.0, 1.0)
     # Dragging up/left zooms in
     drag(w, 200, 200, 180, 190, state=Gdk.ModifierType.CONTROL_MASK)
-    assert w.zoom_ratio == approx(1.005 ** 30)
+    assert w.zoom_ratio == approx(1.005**30)
     assert not w.zoom_to_fit_on_resize
     # Dragging down/right zooms out
     drag(w, 200, 200, 220, 210, state=Gdk.ModifierType.CONTROL_MASK)
@@ -238,8 +256,9 @@ def test_zoom_area(win):
     gx0, gy0 = w.window2graph(100, 100)
     gx1, gy1 = w.window2graph(180, 140)
     drag(w, 100, 100, 180, 140, state=Gdk.ModifierType.SHIFT_MASK)
-    assert w.zoom_ratio == approx(min(rect.width / (gx1 - gx0),
-                                      rect.height / (gy1 - gy0)))
+    assert w.zoom_ratio == approx(
+        min(rect.width / (gx1 - gx0), rect.height / (gy1 - gy0))
+    )
     assert w.x == approx((gx0 + gx1) / 2)
     assert w.y == approx((gy0 + gy1) / 2)
 
@@ -248,10 +267,8 @@ def test_zoom_area_draws_rectangle(win):
     w = win.dotwidget
     set_view(w, 100.0, 100.0, 1.0)
     outside = pixel(draw_now(w), 140, 120)
-    button(w, Gdk.EventType.BUTTON_PRESS, 100, 100,
-           state=Gdk.ModifierType.SHIFT_MASK)
-    motion(w, 180, 140, Gdk.ModifierType.SHIFT_MASK |
-           Gdk.ModifierType.BUTTON1_MASK)
+    button(w, Gdk.EventType.BUTTON_PRESS, 100, 100, state=Gdk.ModifierType.SHIFT_MASK)
+    motion(w, 180, 140, Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.BUTTON1_MASK)
     surface = draw_now(w)
     key(win, Gdk.KEY_Escape)
     # The selection is filled with translucent blue
@@ -286,8 +303,9 @@ def test_pan_motion_hint(win, fake_pointer):
     # A hint event's coordinates are stale; the pointer position counts
     fake_pointer(150, 130, Gdk.ModifierType.BUTTON1_MASK)
     motion(w, 0, 0, Gdk.ModifierType.BUTTON1_MASK, is_hint=True)
-    button(w, Gdk.EventType.BUTTON_RELEASE, 150, 130,
-           state=Gdk.ModifierType.BUTTON1_MASK)
+    button(
+        w, Gdk.EventType.BUTTON_RELEASE, 150, 130, state=Gdk.ModifierType.BUTTON1_MASK
+    )
     assert w.x == approx(100.0 - 50 / 2.0)
     assert w.y == approx(100.0 - 30 / 2.0)
 
@@ -303,21 +321,23 @@ def test_hover_motion_hint(win, fake_pointer):
 def test_escape_aborts_drag(win):
     w = win.dotwidget
     set_view(w, 100.0, 100.0, 1.0)
-    button(w, Gdk.EventType.BUTTON_PRESS, 100, 100,
-           state=Gdk.ModifierType.SHIFT_MASK)
-    motion(w, 150, 150, Gdk.ModifierType.SHIFT_MASK |
-           Gdk.ModifierType.BUTTON1_MASK)
+    button(w, Gdk.EventType.BUTTON_PRESS, 100, 100, state=Gdk.ModifierType.SHIFT_MASK)
+    motion(w, 150, 150, Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.BUTTON1_MASK)
     assert isinstance(w.drag_action, actions.ZoomAreaAction)
     key(win, Gdk.KEY_Escape)
     assert isinstance(w.drag_action, actions.NullAction)
     assert (w.x, w.y, w.zoom_ratio) == (100.0, 100.0, 1.0)
 
 
-@pytest.mark.parametrize('direction, delta_y, factor', [
-    (Gdk.ScrollDirection.UP, 0, DotWidget.ZOOM_INCREMENT),
-    (Gdk.ScrollDirection.DOWN, 0, 1 / DotWidget.ZOOM_INCREMENT),
-    (Gdk.ScrollDirection.SMOOTH, 2.0, 0.8),
-], ids=['up', 'down', 'smooth'])
+@pytest.mark.parametrize(
+    'direction, delta_y, factor',
+    [
+        (Gdk.ScrollDirection.UP, 0, DotWidget.ZOOM_INCREMENT),
+        (Gdk.ScrollDirection.DOWN, 0, 1 / DotWidget.ZOOM_INCREMENT),
+        (Gdk.ScrollDirection.SMOOTH, 2.0, 0.8),
+    ],
+    ids=['up', 'down', 'smooth'],
+)
 def test_scroll(win, direction, delta_y, factor):
     w = win.dotwidget
     set_view(w, 40.0, 50.0, 2.0)
@@ -332,6 +352,7 @@ def test_scroll(win, direction, delta_y, factor):
 #
 # Jumps
 #
+
 
 def test_click_edge_jumps_to_source(win):
     w = win.dotwidget
@@ -427,6 +448,7 @@ def test_on_click_overrides_default(click_recorder_win):
 # URLs
 #
 
+
 def test_click_node_with_url(url_win):
     w = url_win.dotwidget
     a = node(w, 'a')
@@ -451,6 +473,7 @@ def test_hover_url_highlights(url_win):
 #
 # Hover
 #
+
 
 def test_tooltip_custom_widgets(tooltip_win):
     # The API that sample_custom_tooltip.py uses
@@ -504,6 +527,7 @@ def test_tooltip_hides_when_leaving(tooltip_win):
 # Keyboard
 #
 
+
 def test_arrows_pan(win):
     w = win.dotwidget
     set_view(w, 0.0, 0.0, 2.0)
@@ -522,18 +546,21 @@ def test_arrows_pan(win):
 _inc = DotWidget.ZOOM_INCREMENT
 
 
-@pytest.mark.parametrize('keyval, factor', [
-    pytest.param(keyval, factor, id=Gdk.keyval_name(keyval))
-    for keyval, factor in (
-        (Gdk.KEY_Page_Up, _inc),
-        (Gdk.KEY_plus, _inc),
-        (Gdk.KEY_equal, _inc),
-        (Gdk.KEY_KP_Add, _inc),
-        (Gdk.KEY_Page_Down, 1 / _inc),
-        (Gdk.KEY_minus, 1 / _inc),
-        (Gdk.KEY_KP_Subtract, 1 / _inc),
-    )
-])
+@pytest.mark.parametrize(
+    'keyval, factor',
+    [
+        pytest.param(keyval, factor, id=Gdk.keyval_name(keyval))
+        for keyval, factor in (
+            (Gdk.KEY_Page_Up, _inc),
+            (Gdk.KEY_plus, _inc),
+            (Gdk.KEY_equal, _inc),
+            (Gdk.KEY_KP_Add, _inc),
+            (Gdk.KEY_Page_Down, 1 / _inc),
+            (Gdk.KEY_minus, 1 / _inc),
+            (Gdk.KEY_KP_Subtract, 1 / _inc),
+        )
+    ],
+)
 def test_zoom_keys(win, keyval, factor):
     w = win.dotwidget
     set_view(w, 10.0, 20.0, 1.0)
@@ -582,6 +609,7 @@ def test_find_key_focuses_entry(find_key_win):
 #
 # Toolbar
 #
+
 
 def test_zoom_actions(win):
     w = win.dotwidget
@@ -633,6 +661,7 @@ def test_overflow_menu(make_window):
 #
 # Find
 #
+
 
 def test_find(find_win):
     win = find_win
@@ -710,6 +739,7 @@ def test_find_activate_empty_returns_focus(find_win):
 # Files
 #
 
+
 def rewrite(path, dotcode):
     """Rewrite `path`, making sure the mtime changes even on file systems
     with a coarse timestamp resolution."""
@@ -757,8 +787,9 @@ def _reload_action(win):
     pump()
 
 
-@pytest.mark.parametrize('trigger', [_reload_key, _reload_action],
-                         ids=['key', 'action'])
+@pytest.mark.parametrize(
+    'trigger', [_reload_key, _reload_action], ids=['key', 'action']
+)
 def test_reload(file_win, trigger):
     win = file_win
     w = win.dotwidget
@@ -811,6 +842,7 @@ def test_missing_filter(file_win):
 # Export
 #
 
+
 def test_export_file(file_win, tmp_path):
     win = file_win
     win.export_file(str(tmp_path / 'out'), 'svg')
@@ -828,8 +860,11 @@ def test_export_dialog(file_win, tmp_path, monkeypatch):
         return Gtk.ResponseType.OK
 
     monkeypatch.setattr(Gtk.FileChooserDialog, 'run', run)
-    monkeypatch.setattr(Gtk.FileChooserDialog, 'get_filename',
-                        lambda chooser: str(tmp_path / 'exported'))
+    monkeypatch.setattr(
+        Gtk.FileChooserDialog,
+        'get_filename',
+        lambda chooser: str(tmp_path / 'exported'),
+    )
     file_win.actiongroup.activate_action('export', None)
     pump()
     assert seen == [('g', 'PNG image')]
@@ -847,8 +882,11 @@ def fake_export_dialog(monkeypatch, tmp_path):
         return Gtk.ResponseType.OK
 
     monkeypatch.setattr(Gtk.FileChooserDialog, 'run', run)
-    monkeypatch.setattr(Gtk.FileChooserDialog, 'get_filename',
-                        lambda chooser: str(tmp_path / 'exported'))
+    monkeypatch.setattr(
+        Gtk.FileChooserDialog,
+        'get_filename',
+        lambda chooser: str(tmp_path / 'exported'),
+    )
     return seen
 
 
@@ -877,8 +915,11 @@ def test_export_shown_graph(file_win, tmp_path):
     shown = len(file_win.dotwidget.graph.nodes)
     file_win.path.write_bytes(b'digraph { x -> y -> z }')
     file_win.export_file(str(tmp_path / 'out'), 'plain')
-    nodes = [line for line in (tmp_path / 'out.plain').read_text().splitlines()
-             if line.startswith('node ')]
+    nodes = [
+        line
+        for line in (tmp_path / 'out.plain').read_text().splitlines()
+        if line.startswith('node ')
+    ]
     assert len(nodes) == shown
 
 
@@ -889,6 +930,7 @@ def test_export_nothing(make_window, monkeypatch):
 
     def run(chooser):
         raise AssertionError('no dialog expected')
+
     monkeypatch.setattr(Gtk.FileChooserDialog, 'run', run)
     win.actiongroup.activate_action('export', None)
     pump()
@@ -910,6 +952,7 @@ def test_export_without_filter(make_window, tmp_path):
 #
 # More view changes
 #
+
 
 def test_resize_refits(win):
     w = win.dotwidget
@@ -942,7 +985,6 @@ def test_zoom_area_click(win):
 
 
 class FakeZoomGesture:
-
     def __init__(self, point, x=0.0, y=0.0):
         self.point = (point, x, y)
 
@@ -982,6 +1024,7 @@ def test_right_click_does_nothing(win):
 # Edge URLs
 #
 
+
 def _edge_tail(e):
     return e.points[0]
 
@@ -995,11 +1038,15 @@ def _edge_middle(e):
     return 0.5 * (x0 + x1), 0.5 * (y0 + y1)
 
 
-@pytest.mark.parametrize('where, url', [
-    (_edge_tail, 'tail'),
-    (_edge_head, 'head'),
-    (_edge_middle, 'body'),
-], ids=['tail', 'head', 'body'])
+@pytest.mark.parametrize(
+    'where, url',
+    [
+        (_edge_tail, 'tail'),
+        (_edge_head, 'head'),
+        (_edge_middle, 'body'),
+    ],
+    ids=['tail', 'head', 'body'],
+)
 def test_click_edge_url(make_window, where, url):
     win = make_window(EDGE_URLS)
     w = win.dotwidget
@@ -1019,6 +1066,7 @@ def test_click_edge_url(make_window, where, url):
 # Window API
 #
 
+
 def test_window_set_xdotcode(win):
     w = win.dotwidget
     set_view(w, 0.0, 0.0, 10.0)
@@ -1035,6 +1083,7 @@ def test_window_set_xdotcode(win):
 #
 # Printing
 #
+
 
 def test_print(win, monkeypatch):
     w = win.dotwidget

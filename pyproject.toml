@@ -43,3 +43,10 @@ xdot = "xdot.__main__:main"
 
 [tool.setuptools]
 packages = ["xdot", "xdot.dot", "xdot.ui"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.format]
+# Keep the existing single quotes, to keep the reformat diff small.
+quote-style = "preserve"

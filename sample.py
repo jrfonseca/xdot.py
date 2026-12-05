@@ -18,11 +18,13 @@
 
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 
 from gi.repository import Gtk
 
 import xdot.ui
+
 
 class MyDotWindow(xdot.ui.DotWindow):
     def __init__(self):
@@ -31,12 +33,12 @@ class MyDotWindow(xdot.ui.DotWindow):
 
     def on_url_clicked(self, widget, url, event):
         dialog = Gtk.MessageDialog(
-            transient_for=self,
-            buttons=Gtk.ButtonsType.OK,
-            text="%s clicked" % url)
+            transient_for=self, buttons=Gtk.ButtonsType.OK, text="%s clicked" % url
+        )
         dialog.connect('response', lambda dialog, response: dialog.destroy())
         dialog.run()
         return True
+
 
 dotcode = b"""
 digraph G {

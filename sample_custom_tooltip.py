@@ -18,6 +18,7 @@
 
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 
 from gi.repository import Gtk
@@ -36,8 +37,10 @@ class MyDotWidget(xdot.ui.DotWidget):
     # We want to show some image instead of the tooltip text if it says "show_image" for nodes
     def on_hover(self, element, action, tooltip):
         # Check if it is a node and its tooltip is "show_image"
-        if isinstance(element, xdot.ui.elements.Node) and element.tooltip == "show_image":
-
+        if (
+            isinstance(element, xdot.ui.elements.Node)
+            and element.tooltip == "show_image"
+        ):
             # Retrieve the image widget from the tooltip window
             image = tooltip.get_widget("tooltip_image")
 
@@ -65,12 +68,12 @@ class MyDotWindow(xdot.ui.DotWindow):
 
     def on_url_clicked(self, widget, url, event):
         dialog = Gtk.MessageDialog(
-            transient_for=self,
-            buttons=Gtk.ButtonsType.OK,
-            text="%s clicked" % url)
+            transient_for=self, buttons=Gtk.ButtonsType.OK, text="%s clicked" % url
+        )
         dialog.connect('response', lambda dialog, response: dialog.destroy())
         dialog.run()
         return True
+
 
 dotcode = b"""
 digraph G {

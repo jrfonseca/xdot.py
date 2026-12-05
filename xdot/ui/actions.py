@@ -14,6 +14,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
@@ -22,8 +23,8 @@ from xdot.ui.elements import Jump
 
 from collections.abc import Iterable
 
-class DragAction:
 
+class DragAction:
     def __init__(self, dot_widget):
         self.dot_widget = dot_widget
 
@@ -63,7 +64,8 @@ class DragAction:
     def abort(self):
         pass
 
-class TooltipContext():
+
+class TooltipContext:
     _tooltip_window: Gtk.Window = None
     _tooltip_box: Gtk.Box = None
     _widgets: dict[str, Gtk.Widget] = {}
@@ -86,6 +88,7 @@ class TooltipContext():
     def reset():
         """Reset the tooltip to it's native state"""
         TooltipContext.initialize()
+
         def _hide_widget(w):
             w.hide()
             if isinstance(w, Iterable):
@@ -122,15 +125,18 @@ class TooltipContext():
         TooltipContext.initialize()
         TooltipContext._tooltip_window.resize(
             TooltipContext._tooltip_box.get_preferred_width().natural_width or 1,
-            TooltipContext._tooltip_box.get_preferred_height().natural_height or 1
+            TooltipContext._tooltip_box.get_preferred_height().natural_height or 1,
         )
-        TooltipContext._tooltip_window.set_transient_for(TooltipContext._parent.get_toplevel())
+        TooltipContext._tooltip_window.set_transient_for(
+            TooltipContext._parent.get_toplevel()
+        )
         TooltipContext._tooltip_box.show()
         TooltipContext._tooltip_window.show()
 
         display = TooltipContext._tooltip_window.get_display()
         _, x, y = display.get_default_seat().get_pointer().get_position()
         TooltipContext._tooltip_window.move(x + 15, y + 10)
+
 
 class NullAction(DragAction):
     def on_motion_notify(self, event):
@@ -146,7 +152,10 @@ class NullAction(DragAction):
         TooltipContext.set_parent(dot_widget)
         if item is not None:
             dot_widget.get_window().set_cursor(
-                Gdk.Cursor.new_for_display(dot_widget.get_display(), Gdk.CursorType.HAND2))
+                Gdk.Cursor.new_for_display(
+                    dot_widget.get_display(), Gdk.CursorType.HAND2
+                )
+            )
             dot_widget.set_highlight(item.highlight)
 
             dot_widget.on_hover(dot_widget.get_element(x, y), event, TooltipContext)
@@ -156,10 +165,12 @@ class NullAction(DragAction):
 
 
 class PanAction(DragAction):
-
     def start(self):
         self.dot_widget.get_window().set_cursor(
-            Gdk.Cursor.new_for_display(self.dot_widget.get_display(), Gdk.CursorType.FLEUR))
+            Gdk.Cursor.new_for_display(
+                self.dot_widget.get_display(), Gdk.CursorType.FLEUR
+            )
+        )
 
     def drag(self, deltax, deltay):
         self.dot_widget.x += deltax / self.dot_widget.zoom_ratio
@@ -173,7 +184,6 @@ class PanAction(DragAction):
 
 
 class ZoomAction(DragAction):
-
     def drag(self, deltax, deltay):
         self.dot_widget.zoom_ratio *= 1.005 ** (deltax + deltay)
         self.dot_widget.zoom_to_fit_on_resize = False
@@ -184,30 +194,33 @@ class ZoomAction(DragAction):
 
 
 class ZoomAreaAction(DragAction):
-
     def drag(self, deltax, deltay):
         self.dot_widget.queue_draw()
 
     def draw(self, cr):
         cr.save()
-        cr.set_source_rgba(.5, .5, 1.0, 0.25)
-        cr.rectangle(self.startmousex, self.startmousey,
-                     self.prevmousex - self.startmousex,
-                     self.prevmousey - self.startmousey)
+        cr.set_source_rgba(0.5, 0.5, 1.0, 0.25)
+        cr.rectangle(
+            self.startmousex,
+            self.startmousey,
+            self.prevmousex - self.startmousex,
+            self.prevmousey - self.startmousey,
+        )
         cr.fill()
-        cr.set_source_rgba(.5, .5, 1.0, 1.0)
+        cr.set_source_rgba(0.5, 0.5, 1.0, 1.0)
         cr.set_line_width(1)
-        cr.rectangle(self.startmousex - .5, self.startmousey - .5,
-                     self.prevmousex - self.startmousex + 1,
-                     self.prevmousey - self.startmousey + 1)
+        cr.rectangle(
+            self.startmousex - 0.5,
+            self.startmousey - 0.5,
+            self.prevmousex - self.startmousex + 1,
+            self.prevmousey - self.startmousey + 1,
+        )
         cr.stroke()
         cr.restore()
 
     def stop(self):
-        x1, y1 = self.dot_widget.window2graph(self.startmousex,
-                                              self.startmousey)
-        x2, y2 = self.dot_widget.window2graph(self.stopmousex,
-                                              self.stopmousey)
+        x1, y1 = self.dot_widget.window2graph(self.startmousex, self.startmousey)
+        x2, y2 = self.dot_widget.window2graph(self.stopmousex, self.stopmousey)
         self.dot_widget.zoom_to_area(x1, y1, x2, y2)
 
     def abort(self):

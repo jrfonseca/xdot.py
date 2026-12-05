@@ -27,7 +27,6 @@ Run on other graphs with:
     pytest tests/test_graphs.py --graphs foo.dot bar.gv
 """
 
-
 import glob
 import os.path
 
@@ -42,8 +41,8 @@ from tests.gtkutil import pump
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 
 GRAPHS = sorted(
-    glob.glob(os.path.join(TESTS_DIR, '*.dot')) +
-    glob.glob(os.path.join(TESTS_DIR, 'graphs', '*.gv'))
+    glob.glob(os.path.join(TESTS_DIR, '*.dot'))
+    + glob.glob(os.path.join(TESTS_DIR, 'graphs', '*.gv'))
 )
 
 
@@ -62,20 +61,20 @@ def pytest_generate_tests(metafunc):
 def render_png(graph, highlight, filename):
     # Scale to give 96 dpi instead of 72 dpi
     dpi = 96.0
-    scale = dpi/72.0
-    w = int(graph.width*scale)
-    h = int(graph.height*scale)
+    scale = dpi / 72.0
+    w = int(graph.width * scale)
+    h = int(graph.height * scale)
 
     CAIRO_XMAX = 32767
     CAIRO_YMAX = 32767
     if w >= CAIRO_XMAX:
         w = CAIRO_XMAX
-        scale = w/graph.width
-        h = int(graph.height*scale)
+        scale = w / graph.width
+        h = int(graph.height * scale)
     if h >= CAIRO_YMAX:
         h = CAIRO_YMAX
-        scale = h/graph.height
-        w = int(graph.width*scale)
+        scale = h / graph.height
+        w = int(graph.width * scale)
 
     assert w <= CAIRO_XMAX
     assert h <= CAIRO_YMAX

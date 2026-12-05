@@ -33,7 +33,12 @@ def __getattr__(name):
     if name in ('dot', 'ui'):
         return importlib.import_module("." + name, __name__)
     if name in ('DotWidget', 'DotWindow'):
-        warnings.warn(f"xdot.{name} is deprecated, use xdot.ui.{name} instead", UserWarning, stacklevel=2)
+        warnings.warn(
+            f"xdot.{name} is deprecated, use xdot.ui.{name} instead",
+            UserWarning,
+            stacklevel=2,
+        )
         from . import ui
+
         return getattr(ui, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

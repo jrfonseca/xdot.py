@@ -19,12 +19,12 @@
 events, injected through Gtk.main_do_event so that the regular GTK signal
 dispatch takes place."""
 
-
 import time
 
 import cairo
 
 import gi
+
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 
@@ -130,12 +130,11 @@ def click(widget, x, y, button_=1, state=0):
 
 
 def drag(widget, x0, y0, x1, y1, button_=1, state=0, steps=4):
-    mask = {1: Gdk.ModifierType.BUTTON1_MASK,
-            2: Gdk.ModifierType.BUTTON2_MASK}[button_]
+    mask = {1: Gdk.ModifierType.BUTTON1_MASK, 2: Gdk.ModifierType.BUTTON2_MASK}[button_]
     button(widget, Gdk.EventType.BUTTON_PRESS, x0, y0, button_, state)
     for i in range(1, steps + 1):
         t = i / steps
-        motion(widget, x0 + (x1 - x0)*t, y0 + (y1 - y0)*t, state | mask)
+        motion(widget, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, state | mask)
     button(widget, Gdk.EventType.BUTTON_RELEASE, x1, y1, button_, state | mask)
 
 

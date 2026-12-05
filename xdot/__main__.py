@@ -44,27 +44,41 @@ Shortcuts:
   Shift-drag                zooms an area
   Click (on edge)           focus edge's source node
   Ctrl-click (on edge)      focus edge's *destination* node
-'''
+''',
     )
     parser.add_argument(
-        'inputfile', metavar='file', nargs='?',
-        help='input file to be viewed')
+        'inputfile', metavar='file', nargs='?', help='input file to be viewed'
+    )
     parser.add_argument(
-        '-f', '--filter', choices=['dot', 'neato', 'twopi', 'circo', 'fdp'],
-        dest='filter', default='dot', metavar='FILTER',
-        help='graphviz filter: dot, neato, twopi, circo, or fdp [default: %(default)s]')
+        '-f',
+        '--filter',
+        choices=['dot', 'neato', 'twopi', 'circo', 'fdp'],
+        dest='filter',
+        default='dot',
+        metavar='FILTER',
+        help='graphviz filter: dot, neato, twopi, circo, or fdp [default: %(default)s]',
+    )
     parser.add_argument(
-        '-n', '--no-filter',
-        action='store_const', const=None, dest='filter',
-        help='assume input is already filtered into xdot format (use e.g. dot -Txdot)')
+        '-n',
+        '--no-filter',
+        action='store_const',
+        const=None,
+        dest='filter',
+        help='assume input is already filtered into xdot format (use e.g. dot -Txdot)',
+    )
     parser.add_argument(
-        '-g', '--geometry',
-        action='store', dest='geometry',
-        help='default window size in form WxH')
+        '-g',
+        '--geometry',
+        action='store',
+        dest='geometry',
+        help='default window size in form WxH',
+    )
     parser.add_argument(
         '--hide-toolbar',
-        action='store_true', dest='hide_toolbar',
-        help='Hides the toolbar on start.')
+        action='store_true',
+        dest='hide_toolbar',
+        help='Hides the toolbar on start.',
+    )
 
     options = parser.parse_args()
     inputfile = options.inputfile
@@ -95,9 +109,11 @@ Shortcuts:
     if sys.platform != 'win32':
         # Reset KeyboardInterrupt SIGINT handler, so that glib loop can be stopped by it
         import signal
+
         signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     Gtk.main()
+
 
 if __name__ == '__main__':
     main()

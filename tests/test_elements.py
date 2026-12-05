@@ -17,7 +17,6 @@
 and clipping decisions, and hit-testing, checked on graphs laid out by
 Graphviz and drawn onto an off-screen Cairo surface."""
 
-
 import cairo
 import pytest
 
@@ -27,10 +26,12 @@ from xdot.ui import elements
 @pytest.fixture
 def graph(make_window):
     """Lay out dot code and return the resulting Graph."""
+
     def layout(dotcode):
         window = make_window(dotcode)
         assert not window.errors
         return window.dotwidget.graph
+
     return layout
 
 
@@ -53,6 +54,7 @@ def draws(monkeypatch, cr):
             if context is cr:
                 calls.append((self, highlight, bounding))
             original(self, context, highlight, bounding)
+
         return _draw
 
     monkeypatch.setattr(elements.Node, '_draw', recorder(elements.Node))
@@ -70,11 +72,14 @@ def node(graph, name):
 EVERYWHERE = (-1e6, -1e6, 1e6, 1e6)
 
 
-@pytest.mark.parametrize('outputorder, first', [
-    ('breadthfirst', elements.Node),
-    ('nodesfirst', elements.Node),
-    ('edgesfirst', elements.Edge),
-])
+@pytest.mark.parametrize(
+    'outputorder, first',
+    [
+        ('breadthfirst', elements.Node),
+        ('nodesfirst', elements.Node),
+        ('edgesfirst', elements.Edge),
+    ],
+)
 def test_outputorder(graph, cr, draws, outputorder, first):
     g = graph(b'digraph { outputorder=%s; a -> b }' % outputorder.encode())
     g.draw(cr)
@@ -86,7 +91,7 @@ def test_outputorder(graph, cr, draws, outputorder, first):
 
 def test_highlight_edge_highlights_its_nodes(graph, cr, draws):
     g = graph(b'digraph { a -> b; c }')
-    edge, = g.edges
+    (edge,) = g.edges
     g.draw(cr, highlight_items={edge})
     highlighted = {element for element, highlight, _ in draws if highlight}
     assert highlighted == {edge, node(g, 'a'), node(g, 'b')}
@@ -94,7 +99,7 @@ def test_highlight_edge_highlights_its_nodes(graph, cr, draws):
 
 def test_highlight_node_highlights_its_edges(graph, cr, draws):
     g = graph(b'digraph { a -> b; c }')
-    edge, = g.edges
+    (edge,) = g.edges
     g.draw(cr, highlight_items={node(g, 'a')})
     highlighted = {element for element, highlight, _ in draws if highlight}
     assert highlighted == {edge, node(g, 'a')}
@@ -143,7 +148,7 @@ def test_get_size(graph):
 
 def test_repr(graph):
     g = graph(b'digraph { a -> b }')
-    edge, = g.edges
+    (edge,) = g.edges
     a, b = node(g, 'a'), node(g, 'b')
     assert repr(a) == '<Node %s>' % a.id
     assert repr(edge) == '<Edge %r -> %r>' % (a, b)
@@ -159,9 +164,12 @@ def test_edge_jump_off_curve(graph):
             x0, y0, x1, y1 = shape.bounding
             for x, y in ((x0, y0), (x0, y1), (x1, y0), (x1, y1)):
                 distance = shape.get_smallest_distance(x, y)
-                if distance is not None and distance > 10 * radius \
-                        and not edge.is_inside_begin(x, y, radius) \
-                        and not edge.is_inside_end(x, y, radius):
+                if (
+                    distance is not None
+                    and distance > 10 * radius
+                    and not edge.is_inside_begin(x, y, radius)
+                    and not edge.is_inside_end(x, y, radius)
+                ):
                     assert edge.get_jump(x, y, radius) is None
                     assert not edge.is_inside(x, y, radius)
                     return

@@ -23,16 +23,17 @@ def lookup_color(c):
     """
     import sys
     import gi
+
     gi.require_version('Pango', '1.0')
 
     from gi.repository import Pango
 
     color = Pango.Color()
     if color.parse(c):
-        s = 1.0/65535.0
-        r = color.red*s
-        g = color.green*s
-        b = color.blue*s
+        s = 1.0 / 65535.0
+        r = color.red * s
+        g = color.green * s
+        b = color.blue * s
         a = 1.0
         return r, g, b, a
 

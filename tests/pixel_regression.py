@@ -35,7 +35,6 @@ build/pixel/renders/.  The report goes to build/pixel/report/index.html.
 The `render` and `compare` subcommands are the building blocks `run` uses.
 """
 
-
 import argparse
 import glob
 import hashlib
@@ -65,8 +64,9 @@ def output_name(path):
 
 def dot_version():
     try:
-        out = subprocess.run(['dot', '-V'], stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, check=True)
+        out = subprocess.run(
+            ['dot', '-V'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True
+        )
     except (OSError, subprocess.CalledProcessError) as exc:
         return 'unknown (%s)' % exc
     return out.stdout.decode(errors='replace').strip()
@@ -75,6 +75,7 @@ def dot_version():
 #
 # render
 #
+
 
 def render_one(job):
     """Render one graph to PNG.  Runs in a worker process.
@@ -86,6 +87,7 @@ def render_one(job):
     path, out_path = job
 
     import gi
+
     gi.require_version('Gtk', '3.0')
     from gi.repository import Gtk  # noqa: F401
     import cairo
@@ -105,20 +107,20 @@ def render_one(job):
 
         # Scale to give 96 dpi instead of 72 dpi
         dpi = 96.0
-        scale = dpi/72.0
-        w = int(graph.width*scale)
-        h = int(graph.height*scale)
+        scale = dpi / 72.0
+        w = int(graph.width * scale)
+        h = int(graph.height * scale)
 
         CAIRO_XMAX = 32767
         CAIRO_YMAX = 32767
         if w >= CAIRO_XMAX:
             w = CAIRO_XMAX
-            scale = w/graph.width
-            h = int(graph.height*scale)
+            scale = w / graph.width
+            h = int(graph.height * scale)
         if h >= CAIRO_YMAX:
             h = CAIRO_YMAX
-            scale = h/graph.height
-            w = int(graph.width*scale)
+            scale = h / graph.height
+            w = int(graph.width * scale)
         w = max(w, 1)
         h = max(h, 1)
 
@@ -142,8 +144,7 @@ def cmd_render(args):
 
     os.makedirs(args.out, exist_ok=True)
 
-    jobs = [(path, os.path.join(args.out, output_name(path)))
-            for path in args.files]
+    jobs = [(path, os.path.join(args.out, output_name(path))) for path in args.files]
 
     results = {}
     with multiprocessing.Pool(args.jobs or None) as pool:
@@ -165,14 +166,17 @@ def cmd_render(args):
         json.dump(manifest, fp, indent=2, sort_keys=True)
 
     failed = sum(not r['ok'] for r in results.values())
-    sys.stdout.write('rendered %u graphs (%u failed) with %s\n' % (
-        len(results), failed, manifest['xdot']))
+    sys.stdout.write(
+        'rendered %u graphs (%u failed) with %s\n'
+        % (len(results), failed, manifest['xdot'])
+    )
     return 0
 
 
 #
 # compare
 #
+
 
 def load_png(path):
     """Return a (height, width, 4) uint8 array of the image's pixels."""
@@ -182,7 +186,7 @@ def load_png(path):
     surface = cairo.ImageSurface.create_from_png(path)
     w, h, stride = surface.get_width(), surface.get_height(), surface.get_stride()
     data = numpy.frombuffer(surface.get_data(), dtype=numpy.uint8)
-    return data.reshape(h, stride)[:, :w*4].reshape(h, w, 4).copy()
+    return data.reshape(h, stride)[:, : w * 4].reshape(h, w, 4).copy()
 
 
 def save_png(path, pixels):
@@ -192,9 +196,8 @@ def save_png(path, pixels):
     h, w, _ = pixels.shape
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     stride = surface.get_stride()
-    buf = numpy.ndarray((h, stride), dtype=numpy.uint8,
-                        buffer=surface.get_data())
-    buf[:, :w*4] = pixels.reshape(h, w*4)
+    buf = numpy.ndarray((h, stride), dtype=numpy.uint8, buffer=surface.get_data())
+    buf[:, : w * 4] = pixels.reshape(h, w * 4)
     surface.mark_dirty()
     surface.write_to_png(path)
 
@@ -219,8 +222,12 @@ def compare_images(base_path, head_path, threshold):
     base = load_png(base_path)
     head = load_png(head_path)
     if base.shape != head.shape:
-        return -1, None, 'size %ux%u -> %ux%u' % (
-            base.shape[1], base.shape[0], head.shape[1], head.shape[0])
+        return (
+            -1,
+            None,
+            'size %ux%u -> %ux%u'
+            % (base.shape[1], base.shape[0], head.shape[1], head.shape[0]),
+        )
     delta = numpy.abs(base.astype(numpy.int16) - head.astype(numpy.int16))
     mask = delta.max(axis=2) > threshold
     return int(mask.sum()), mask, None
@@ -240,8 +247,8 @@ def cmd_compare(args):
         shutil.rmtree(report)
     os.makedirs(os.path.join(report, 'images'))
 
-    changed = []     # (path, description, base png, head png, diff png)
-    notes = []       # (path, description)
+    changed = []  # (path, description, base png, head png, diff png)
+    notes = []  # (path, description)
     identical = 0
 
     paths = sorted(set(base['results']) | set(head['results']))
@@ -249,7 +256,9 @@ def cmd_compare(args):
         b = base['results'].get(path)
         h = head['results'].get(path)
         if b is None or h is None:
-            notes.append((path, 'only rendered by %s' % ('head' if b is None else 'base')))
+            notes.append(
+                (path, 'only rendered by %s' % ('head' if b is None else 'base'))
+            )
             continue
         if not b['ok'] or not h['ok']:
             if b['ok'] != h['ok']:
@@ -263,7 +272,7 @@ def cmd_compare(args):
         head_png = os.path.join(args.head, h['png'])
         count, mask, reason = compare_images(base_png, head_png, args.threshold)
         if count == -1 or count > args.max_pixels:
-            name = b['png'][:-len('.png')]
+            name = b['png'][: -len('.png')]
             rb = os.path.join('images', name + '.base.png')
             rh = os.path.join('images', name + '.head.png')
             shutil.copyfile(base_png, os.path.join(report, rb))
@@ -271,8 +280,7 @@ def cmd_compare(args):
             rd = None
             if mask is not None:
                 rd = os.path.join('images', name + '.diff.png')
-                save_png(os.path.join(report, rd),
-                         diff_image(load_png(base_png), mask))
+                save_png(os.path.join(report, rd), diff_image(load_png(base_png), mask))
                 total = mask.size
                 reason = '%u pixels differ (%.3f%%)' % (count, 100.0 * count / total)
             changed.append((path, reason, rb, rh, rd))
@@ -285,9 +293,12 @@ def cmd_compare(args):
         sys.stdout.write('CHANGED  %s: %s\n' % (path, reason))
     for path, note in notes:
         sys.stdout.write('NOTE     %s: %s\n' % (path, note))
-    sys.stdout.write('%u identical, %u changed, %u notes\n' % (
-        identical, len(changed), len(notes)))
-    sys.stdout.write('report: %s\n' % os.path.join(os.path.abspath(report), 'index.html'))
+    sys.stdout.write(
+        '%u identical, %u changed, %u notes\n' % (identical, len(changed), len(notes))
+    )
+    sys.stdout.write(
+        'report: %s\n' % os.path.join(os.path.abspath(report), 'index.html')
+    )
 
     return 1 if changed else 0
 
@@ -297,7 +308,10 @@ def write_html(report, base, head, changed, notes, identical, args):
 
     def side(manifest):
         return '%s<br><small>%s<br>%s</small>' % (
-            e(manifest['commit'] or '?'), e(manifest['xdot']), e(manifest['dot']))
+            e(manifest['commit'] or '?'),
+            e(manifest['xdot']),
+            e(manifest['dot']),
+        )
 
     rows = []
     for path, reason, rb, rh, rd in changed:
@@ -305,14 +319,17 @@ def write_html(report, base, head, changed, notes, identical, args):
         rows.append(
             '<tr><th colspan="3">%s &mdash; %s</th></tr>\n'
             '<tr><td><a href="%s"><img src="%s"></a></td>'
-            '<td><a href="%s"><img src="%s"></a></td><td>%s</td></tr>\n' % (
-                e(path), e(reason), e(rb), e(rb), e(rh), e(rh), diff))
+            '<td><a href="%s"><img src="%s"></a></td><td>%s</td></tr>\n'
+            % (e(path), e(reason), e(rb), e(rb), e(rh), e(rh), diff)
+        )
 
-    note_items = ''.join('<li><code>%s</code>: %s</li>\n' % (e(p), e(n))
-                         for p, n in notes)
+    note_items = ''.join(
+        '<li><code>%s</code>: %s</li>\n' % (e(p), e(n)) for p, n in notes
+    )
 
     with open(os.path.join(report, 'index.html'), 'w') as fp:
-        fp.write('''<!DOCTYPE html>
+        fp.write(
+            '''<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>xdot rendering comparison</title>
 <style>
 body { font-family: sans-serif; margin: 1em; }
@@ -332,20 +349,35 @@ td img { max-width: 30vw; max-height: 60vh; }
 <h2>Notes</h2>
 <ul>%s</ul>
 </body></html>
-''' % (side(base), side(head), args.threshold, args.max_pixels,
-       identical, len(changed), len(notes),
-       ('<table>\n<tr><th>Base</th><th>Head</th><th>Diff</th></tr>\n%s</table>' % ''.join(rows))
-       if rows else '<p>None.</p>',
-       note_items or '<li>None.</li>'))
+'''
+            % (
+                side(base),
+                side(head),
+                args.threshold,
+                args.max_pixels,
+                identical,
+                len(changed),
+                len(notes),
+                (
+                    '<table>\n<tr><th>Base</th><th>Head</th><th>Diff</th></tr>\n%s</table>'
+                    % ''.join(rows)
+                )
+                if rows
+                else '<p>None.</p>',
+                note_items or '<li>None.</li>',
+            )
+        )
 
 
 #
 # run
 #
 
+
 def git(*args, cwd=REPO):
-    out = subprocess.run(['git'] + list(args), cwd=cwd, check=True,
-                         stdout=subprocess.PIPE)
+    out = subprocess.run(
+        ['git'] + list(args), cwd=cwd, check=True, stdout=subprocess.PIPE
+    )
     return out.stdout.decode().strip()
 
 
@@ -366,8 +398,11 @@ def worktree(sha):
             shutil.rmtree(path)
         subprocess.run(['git', 'worktree', 'prune'], cwd=REPO, check=True)
         sys.stdout.write('creating worktree %s\n' % path)
-        subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', path, sha],
-                       cwd=REPO, check=True)
+        subprocess.run(
+            ['git', 'worktree', 'add', '--quiet', '--detach', path, sha],
+            cwd=REPO,
+            check=True,
+        )
     return path
 
 
@@ -377,10 +412,12 @@ def render_tree(tree, out, files, commit, jobs, cache):
 
     if cache and os.path.exists(os.path.join(out, 'manifest.json')):
         manifest = load_manifest(out)
-        if manifest.get('render_version') == RENDER_VERSION and \
-           manifest.get('inputs') == inputs_digest(files) and \
-           manifest.get('dot') == dot_version() and \
-           manifest.get('commit') == commit:
+        if (
+            manifest.get('render_version') == RENDER_VERSION
+            and manifest.get('inputs') == inputs_digest(files)
+            and manifest.get('dot') == dot_version()
+            and manifest.get('commit') == commit
+        ):
             sys.stdout.write('reusing render of %s in %s\n' % (commit, out))
             return
     if os.path.isdir(out):
@@ -412,13 +449,19 @@ def default_base():
 
 
 def cmd_run(args):
-    if not os.environ.get('DISPLAY') and not os.environ.get('WAYLAND_DISPLAY') and \
-       not os.environ.get('PIXEL_REGRESSION_HEADLESS'):
+    if (
+        not os.environ.get('DISPLAY')
+        and not os.environ.get('WAYLAND_DISPLAY')
+        and not os.environ.get('PIXEL_REGRESSION_HEADLESS')
+    ):
         if shutil.which('xwfb-run') is None and shutil.which('xvfb-run') is None:
             raise SystemExit('error: no display and no xwfb-run or xvfb-run')
         env = dict(os.environ, PIXEL_REGRESSION_HEADLESS='1')
-        cmd = [os.path.join(REPO, 'tests', 'headless.sh'),
-               sys.executable, SCRIPT] + sys.argv[1:]
+        cmd = [
+            os.path.join(REPO, 'tests', 'headless.sh'),
+            sys.executable,
+            SCRIPT,
+        ] + sys.argv[1:]
         return subprocess.run(cmd, env=env).returncode
 
     os.chdir(REPO)
@@ -435,14 +478,26 @@ def cmd_run(args):
 
     base_sha = git('rev-parse', '--verify', (args.base or default_base()) + '^{commit}')
     base_dir = os.path.join(BUILD, 'renders', '%s-%s' % (base_sha, key))
-    render_tree(worktree(base_sha), base_dir, files, base_sha, args.jobs,
-                cache=not args.no_cache)
+    render_tree(
+        worktree(base_sha),
+        base_dir,
+        files,
+        base_sha,
+        args.jobs,
+        cache=not args.no_cache,
+    )
 
     if args.head:
         head_sha = git('rev-parse', '--verify', args.head + '^{commit}')
         head_dir = os.path.join(BUILD, 'renders', '%s-%s' % (head_sha, key))
-        render_tree(worktree(head_sha), head_dir, files, head_sha, args.jobs,
-                    cache=not args.no_cache)
+        render_tree(
+            worktree(head_sha),
+            head_dir,
+            files,
+            head_sha,
+            args.jobs,
+            cache=not args.no_cache,
+        )
     else:
         head_sha = git('rev-parse', 'HEAD')
         dirty = git('status', '--porcelain', '--untracked-files=no', '--', 'xdot')
@@ -451,36 +506,57 @@ def cmd_run(args):
         render_tree(REPO, head_dir, files, label, args.jobs, cache=False)
 
     compare_args = argparse.Namespace(
-        base=base_dir, head=head_dir, report=args.report,
-        threshold=args.threshold, max_pixels=args.max_pixels)
+        base=base_dir,
+        head=head_dir,
+        report=args.report,
+        threshold=args.threshold,
+        max_pixels=args.max_pixels,
+    )
     return cmd_compare(compare_args)
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = parser.add_subparsers(dest='command', required=True)
 
     def tolerance(p):
-        p.add_argument('--threshold', type=int, default=0,
-                       help='per-channel difference (0-255) below which a pixel '
-                            'counts as equal (default: %(default)s)')
-        p.add_argument('--max-pixels', type=int, default=0,
-                       help='number of differing pixels allowed per image '
-                            '(default: %(default)s)')
+        p.add_argument(
+            '--threshold',
+            type=int,
+            default=0,
+            help='per-channel difference (0-255) below which a pixel '
+            'counts as equal (default: %(default)s)',
+        )
+        p.add_argument(
+            '--max-pixels',
+            type=int,
+            default=0,
+            help='number of differing pixels allowed per image (default: %(default)s)',
+        )
 
     p = sub.add_parser('run', help='render base and head, then compare')
-    p.add_argument('--base', help='reference commit-ish '
-                                  '(default: merge-base of HEAD and origin/main)')
+    p.add_argument(
+        '--base',
+        help='reference commit-ish (default: merge-base of HEAD and origin/main)',
+    )
     p.add_argument('--head', help='commit-ish to test (default: the working tree)')
-    p.add_argument('--report', default=os.path.join(BUILD, 'report'),
-                   help='report directory (default: %(default)s)')
+    p.add_argument(
+        '--report',
+        default=os.path.join(BUILD, 'report'),
+        help='report directory (default: %(default)s)',
+    )
     p.add_argument('--jobs', '-j', type=int, help='parallel render processes')
-    p.add_argument('--no-cache', action='store_true',
-                   help='re-render commits even if a cached render exists')
+    p.add_argument(
+        '--no-cache',
+        action='store_true',
+        help='re-render commits even if a cached render exists',
+    )
     tolerance(p)
-    p.add_argument('files', nargs='*',
-                   help='input graphs (default: %s)' % ' '.join(DEFAULT_INPUTS))
+    p.add_argument(
+        'files', nargs='*', help='input graphs (default: %s)' % ' '.join(DEFAULT_INPUTS)
+    )
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser('render', help='render graphs with the xdot on PYTHONPATH')
