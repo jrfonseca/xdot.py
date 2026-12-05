@@ -51,9 +51,6 @@ target-version = "py310"
 ignore = [
     "UP031",  # printf-string-formatting: converting it is pure churn
     "RUF012",  # mutable-class-default: class-level tables and __gsignals__ are by design
-    # Baseline: rules with violations when ruff check was introduced.
-    # Remove one per commit, fixing its violations.
-    "I001",  # unsorted-imports (20)
 ]
 
 [tool.ruff.format]

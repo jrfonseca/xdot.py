@@ -22,6 +22,7 @@ def lookup_color(c):
     this is only needed for hand-written xdot input.
     """
     import sys
+
     import gi
 
     gi.require_version('Pango', '1.0')

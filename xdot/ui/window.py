@@ -15,12 +15,12 @@
 #
 
 import math
+import operator
 import os
 import re
 import subprocess
 import sys
 import time
-import operator
 
 import gi
 
@@ -28,23 +28,18 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
-from gi.repository import GLib
-from gi.repository import GObject
-from gi.repository import Gtk
-from gi.repository import Gdk
-from gi.repository import Gio
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk
+
+from ..dot.lexer import ParseError
+from . import actions, animation
+from ._xdotparser import XDotParser
+from .elements import Graph
 
 # See http://www.graphviz.org/pub/scm/graphviz-cairo/plugin/cairo/gvrender_cairo.c
 
 # For pygtk inspiration and guidance see:
 # - http://mirageiv.berlios.de/
 # - http://comix.sourceforge.net/
-
-from . import actions
-from ..dot.lexer import ParseError
-from ._xdotparser import XDotParser
-from . import animation
-from .elements import Graph
 
 
 class DotWidget(Gtk.DrawingArea):

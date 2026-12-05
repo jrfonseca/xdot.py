@@ -22,10 +22,9 @@ from packaging.version import Version
 
 from ..dot.lexer import DotLexer
 from ..dot.parser import DotParser
-
+from ..ui import elements
 from ..ui.colors import lookup_color
 from ..ui.pen import Pen
-from ..ui import elements
 
 
 class XDotAttrParser:

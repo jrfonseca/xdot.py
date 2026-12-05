@@ -46,7 +46,6 @@ import shutil
 import subprocess
 import sys
 
-
 SCRIPT = os.path.abspath(__file__)
 REPO = os.path.dirname(os.path.dirname(SCRIPT))
 BUILD = os.path.join(REPO, 'build', 'pixel')
@@ -89,8 +88,9 @@ def render_one(job):
     import gi
 
     gi.require_version('Gtk', '3.0')
-    from gi.repository import Gtk  # noqa: F401
     import cairo
+    from gi.repository import Gtk  # noqa: F401
+
     from xdot.ui import DotWidget
 
     errors = []

@@ -22,13 +22,9 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
-from gi.repository import GLib
-from gi.repository import Gdk
-from gi.repository import GdkPixbuf
-from gi.repository import Pango
-from gi.repository import PangoCairo
 import cairo
 import numpy
+from gi.repository import Gdk, GdkPixbuf, GLib, Pango, PangoCairo
 
 _inf = float('inf')
 _get_bounding = operator.attrgetter('bounding')

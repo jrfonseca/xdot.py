@@ -24,16 +24,17 @@ only print)."""
 import sys
 import traceback
 
-import pytest
-
 import gi
+import pytest
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 
-from gi.repository import GLib
-from gi.repository import Gdk
-from gi.repository import Gtk  # noqa: F401 (opens the default display)
+from gi.repository import (
+    Gdk,
+    GLib,
+    Gtk,  # noqa: F401 (opens the default display)
+)
 
 # Nothing may import xdot.ui before pytest_configure has checked for a
 # display: xdot.ui.actions creates a window at import time, which aborts the
@@ -113,9 +114,9 @@ def make_window():
     Messages that would go to the error dialog are collected in
     `window.errors` instead."""
 
+    from tests.gtkutil import pump
     from xdot.ui import DotWidget, DotWindow
     from xdot.ui.actions import TooltipContext
-    from tests.gtkutil import pump
 
     windows = []
 

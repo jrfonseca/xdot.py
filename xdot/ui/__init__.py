@@ -10,4 +10,5 @@ except ImportError:
     )
     sys.exit(1)
 
-from .window import DotWidget as DotWidget, DotWindow as DotWindow
+from .window import DotWidget as DotWidget
+from .window import DotWindow as DotWindow

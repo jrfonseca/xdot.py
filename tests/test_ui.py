@@ -30,36 +30,32 @@ import os
 import subprocess
 
 import cairo
+import gi
 import pytest
 from pytest import approx
-
-import gi
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 
 from gi.repository import Gdk, Gtk
 
-from xdot.ui import DotWidget
-from xdot.ui import actions, animation
-from xdot.ui.actions import TooltipContext
-
 from tests.gtkutil import (
-    pump,
     button,
-    motion,
     click,
     drag,
-    scroll,
-    key,
-    graph_to_window,
-    window_center,
-    wait_animation,
-    press_widget,
     draw_now,
+    graph_to_window,
+    key,
+    motion,
     pixel,
+    press_widget,
+    pump,
+    scroll,
+    wait_animation,
+    window_center,
 )
-
+from xdot.ui import DotWidget, actions, animation
+from xdot.ui.actions import TooltipContext
 
 #
 # Test graphs

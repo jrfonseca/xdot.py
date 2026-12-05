@@ -27,7 +27,6 @@ from pytest import approx
 from xdot.dot.lexer import DotLexer, ParseError
 from xdot.dot.parser import DotParser
 
-
 #
 # DotParser
 #

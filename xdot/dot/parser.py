@@ -16,9 +16,10 @@
 
 import sys
 
-from .lexer import ParseError
-from .lexer import DotLexer  # noqa: F401 (re-exported for backward compatibility)
-
+from .lexer import (
+    DotLexer,  # noqa: F401 (re-exported for backward compatibility)
+    ParseError,
+)
 
 EOF = -1
 SKIP = -2
