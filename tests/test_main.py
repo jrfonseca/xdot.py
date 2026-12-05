@@ -21,6 +21,7 @@ main() runs in-process with Gtk.main stubbed out, so it returns as soon as
 the window is set up."""
 
 import io
+import os
 import signal
 import subprocess
 import sys
@@ -28,7 +29,6 @@ import sys
 import pytest
 
 from tests.gtkutil import pump
-
 
 GRAPH = b'digraph { a -> b }'
 
@@ -136,3 +136,16 @@ def test_bad_arguments(run_main, args, capsys):
 def test_hide_toolbar(run_main):
     win = run_main('--hide-toolbar')
     assert not win.toolbar.get_visible()
+
+
+def test_import_without_gi_warnings():
+    # In a fresh interpreter, since the test process has already loaded Gtk
+    # and Gdk: importing Gdk before Gtk without gi.require_version('Gdk')
+    # warns.
+    code = (
+        'import warnings, gi; '
+        'warnings.simplefilter("error", gi.PyGIWarning); '
+        'import xdot.ui'
+    )
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    subprocess.run([sys.executable, '-c', code], cwd=repo, check=True, timeout=60)
