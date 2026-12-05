@@ -199,7 +199,7 @@ class TextShape(Shape):
             if self.pen.subscript:
                 markup = '<sub><small>' + markup + '</small></sub>'
 
-            success, attrs, text, accel_char = Pango.parse_markup(markup, -1, '\x00')
+            success, attrs, text, _accel_char = Pango.parse_markup(markup, -1, '\x00')
             assert success
             layout.set_attributes(attrs)
 

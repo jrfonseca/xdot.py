@@ -65,7 +65,7 @@ class Scanner:
         mo = self.tokens_re.match(buf, pos)
         if mo:
             text = mo.group()
-            type, regexp, test_lit = self.tokens[mo.lastindex - 1]
+            type, _regexp, test_lit = self.tokens[mo.lastindex - 1]
             pos = mo.end()
             if test_lit:
                 type = self.literals.get(text, type)

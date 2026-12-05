@@ -125,7 +125,7 @@ def test_bounding_kept_when_graph_partly_visible(graph, cr, draws):
 
 def test_draw_outside_bounding(graph, cr, draws):
     g = graph(b'digraph { a -> b }')
-    x0, y0, x1, y1 = g.bounding
+    _x0, _y0, x1, y1 = g.bounding
     far = (x1 + 100, y1 + 100, x1 + 200, y1 + 200)
     g.draw(cr, bounding=far)
     a = node(g, 'a')

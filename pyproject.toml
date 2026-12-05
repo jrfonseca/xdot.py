@@ -59,7 +59,6 @@ ignore = [
     "ISC004",  # implicit-string-concatenation-in-collection-literal (1)
     "PLW1510",  # subprocess-run-without-check (1)
     "RUF012",  # mutable-class-default (8)
-    "RUF059",  # unused-unpacked-variable (7)
     "SIM103",  # needless-bool (1)
     "SIM115",  # open-file-with-context-handler (2)
     "TRY201",  # verbose-raise (1)

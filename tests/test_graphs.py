@@ -109,7 +109,7 @@ def test_graph(graph_path, make_window):
     finally:
         widget.disconnect(handler)
 
-    name, ext = os.path.splitext(graph_path)
+    name = os.path.splitext(graph_path)[0]
     render_png(widget.graph, widget.highlight, name + '.png')
 
     # Exercise the tooltip code path for every element with a tooltip
