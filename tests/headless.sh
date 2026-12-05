@@ -15,7 +15,7 @@ if command -v xwfb-run >/dev/null
 then
     # xwfb-run exports WAYLAND_DISPLAY too, so GTK would pick its Wayland
     # backend; the tests need X11.
-    export GDK_BACKEND=${GDK_BACKEND:-x11}
+    export GDK_BACKEND="${GDK_BACKEND:-x11}"
     # xwfb-run sends the command's stderr to its error file (/dev/null by
     # default) together with the compositor's log, so fold it into stdout.
     # Xwayland picks a free display number by itself.

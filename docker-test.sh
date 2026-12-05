@@ -21,7 +21,7 @@ then
     shift 2
 fi
 
-CDPATH= cd "$(dirname "$0")"
+CDPATH='' cd "$(dirname "$0")"
 
 job="ubuntu-$(echo "$release" | tr . _)"
 
