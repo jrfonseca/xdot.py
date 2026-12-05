@@ -193,12 +193,12 @@ class DotWidget(Gtk.DrawingArea):
     def reload(self):
         if self.openfilename is not None:
             try:
-                fp = open(self.openfilename, 'rb')
-                self._set_dotcode(fp.read(), self.openfilename, center=False)
-                fp.close()
+                with open(self.openfilename, 'rb') as fp:
+                    dotcode = fp.read()
             except OSError:
                 pass
             else:
+                self._set_dotcode(dotcode, self.openfilename, center=False)
                 del self.history_back[:], self.history_forward[:]
 
     def update(self):
@@ -777,11 +777,12 @@ class DotWindow(Gtk.Window):
 
     def open_file(self, filename):
         try:
-            fp = open(filename, 'rb')
-            self.set_dotcode(fp.read(), filename)
-            fp.close()
+            with open(filename, 'rb') as fp:
+                dotcode = fp.read()
         except OSError as ex:
             self.error_dialog(str(ex))
+        else:
+            self.set_dotcode(dotcode, filename)
 
     def on_open(self, action):
         chooser = Gtk.FileChooserDialog(
