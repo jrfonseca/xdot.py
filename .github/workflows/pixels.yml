@@ -1,19 +1,50 @@
 name: pixels
 
-# Compare the rendering of every test graph between the PR's base and the PR,
-# in the same job, so that only xdot changes can cause differences.  See
+# Compare the rendering of every test graph between a base and the change, in
+# the same job, so that only xdot changes can cause differences.  See
 # docs/rendering-tests.md.
 #
-# Intended rendering changes: add the `rendering-change` label to the PR.
-# The job then passes, and the report is still uploaded for review.
+# - Pull requests: the base is the PR's base.  Intended rendering changes: add
+#   the `rendering-change` label to the PR.  The job then passes, and the
+#   report is still uploaded for review.
+# - Pushes to branches other than main: the base is the merge-base with
+#   origin/main.  An intended rendering change shows up as a failed run; check
+#   the uploaded report.  Skipped when the branch has an open PR, which gets
+#   its own run (and the label), and for Dependabot, whose updates don't
+#   touch xdot.
 
 on:
+  push:
+    branches-ignore: [main, 'dependabot/**']
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
 
+  # Branch pushes: is there an open PR for this branch?
+  open-pr:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      count: ${{ steps.count.outputs.count }}
+    steps:
+    - id: count
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: echo "count=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --state open --json number --jq length)" >> "$GITHUB_OUTPUT"
+
   compare:
+    needs: open-pr
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.open-pr.outputs.count == '0') }}
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
@@ -27,7 +58,7 @@ jobs:
       continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, 'rendering-change') }}
       env:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      run: LANG=C /usr/bin/python3 -W ignore::DeprecationWarning tests/pixel_regression.py run --base "$BASE_SHA"
+      run: LANG=C /usr/bin/python3 -W ignore::DeprecationWarning tests/pixel_regression.py run ${BASE_SHA:+--base "$BASE_SHA"}
     - name: upload-report
       if: always()
       uses: actions/upload-artifact@v7

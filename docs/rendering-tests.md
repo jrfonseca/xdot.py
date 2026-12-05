@@ -24,7 +24,7 @@ Committing the PNGs as references isn't attractive as is:
 - **Failures:** graphs that fail to render on one or both sides are listed as notes and don't fail the run. A PR that adds a new test graph therefore doesn't break the base render.
 - **Caching:** renders of commits are cached in `build/pixel/renders/<sha>-<inputs digest>/` and reused while the inputs and `dot -V` stay the same.
 
-In CI, `.github/workflows/pixels.yml` runs this for every PR against `github.event.pull_request.base.sha` and uploads the report as an artifact. A PR that changes rendering on purpose gets the `rendering-change` label. The check then passes, and reviewers can look at the report.
+In CI, `.github/workflows/pixels.yml` runs this for every PR against `github.event.pull_request.base.sha`, and for every push to a branch other than `main` against the merge-base with `origin/main`, and uploads the report as an artifact. A PR that changes rendering on purpose gets the `rendering-change` label. The check then passes, and reviewers can look at the report. Branch pushes have no label: an intended change shows up as a failed run, and the report shows what changed. A push to a branch that has an open PR is skipped, since the PR gets its own run, and so are Dependabot branches.
 
 Why this approach:
 

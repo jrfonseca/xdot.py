@@ -36,8 +36,9 @@ working tree:
 
 It exits with status 1 if any image changed, and writes a side-by-side report
 to `build/pixel/report/index.html`.  It runs under `tests/headless.sh` automatically
-when there is no display.  Pull requests run the same check in CI; label the PR
-`rendering-change` when a change is intended.
+when there is no display.  Pull requests and pushes to branches other than
+`main` run the same check in CI.  Label a PR `rendering-change` when a change is
+intended; on a branch push, an intended change shows up as a failed run.
 
 Reference commits are checked out as git worktrees under `build/pixel/`.  To
 clean up:

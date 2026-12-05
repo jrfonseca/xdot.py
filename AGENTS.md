@@ -45,7 +45,7 @@ The `tests/*.png` files are not tracked (`tests/.gitignore`). Rendering changes 
 
 ### How tests/pixel_regression.py works
 
-It renders the same inputs with two versions of xdot in the same environment and compares pixels. The base is checked out into a detached worktree under `build/pixel/worktrees/<sha>`, and renders are cached under `build/pixel/renders/`. It runs a `render` subcommand as a subprocess with `PYTHONPATH` set to the tree under test, so the renderer must only use long-stable API (`DotWidget.set_dotcode`, `Graph.draw`). CI runs it for PRs in `.github/workflows/pixels.yml`; the `rendering-change` label marks intended changes. Design rationale and rejected alternatives: `docs/rendering-tests.md`.
+It renders the same inputs with two versions of xdot in the same environment and compares pixels. The base is checked out into a detached worktree under `build/pixel/worktrees/<sha>`, and renders are cached under `build/pixel/renders/`. It runs a `render` subcommand as a subprocess with `PYTHONPATH` set to the tree under test, so the renderer must only use long-stable API (`DotWidget.set_dotcode`, `Graph.draw`). CI runs it in `.github/workflows/pixels.yml` for PRs (against the PR base; the `rendering-change` label marks intended changes) and for pushes to branches other than `main` without an open PR (against the merge-base with `origin/main`; an intended change shows up as a failed run). Design rationale and rejected alternatives: `docs/rendering-tests.md`.
 
 ## Architecture
 
