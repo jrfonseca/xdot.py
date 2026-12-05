@@ -13,7 +13,6 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-import os
 import re
 
 from .scanner import DotScanner
@@ -60,30 +59,13 @@ class Lexer:
 
     def __init__(self, buf=None, pos=0, filename=None, fp=None):
         if fp is not None:
-            try:
-                fileno = fp.fileno()
-                length = os.path.getsize(fp.name)
-                import mmap
-            except (AttributeError, ImportError, OSError, TypeError, ValueError):
-                # Not a regular file (e.g. a pipe or an in-memory stream):
-                # read whole file into memory
-                buf = fp.read()
-                pos = 0
-            else:
-                # map the whole file into memory
-                if length:
-                    # length must not be zero
-                    buf = mmap.mmap(fileno, length, access=mmap.ACCESS_READ)
-                    pos = os.lseek(fileno, 0, 1)
-                else:
-                    buf = b''
-                    pos = 0
-
+            # Read from the current position.  (Memory-mapping regular files
+            # went wrong for compressed streams, which report the fd of the
+            # compressed file, and for files that were already read from.)
+            buf = fp.read()
+            pos = 0
             if filename is None:
-                try:
-                    filename = fp.name
-                except AttributeError:
-                    filename = None
+                filename = getattr(fp, 'name', None)
 
         self.buf = buf
         self.pos = pos

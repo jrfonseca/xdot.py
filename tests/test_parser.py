@@ -19,8 +19,9 @@
 
 They don't open windows, but importing xdot.ui still needs a display."""
 
+import bz2
 import io
-import mmap
+import os
 import warnings
 
 import pytest
@@ -137,15 +138,30 @@ def token_texts(lexer):
 
 
 def test_lexer_regular_file(tmp_path):
-    # Regular files are memory-mapped, starting at the current position.
+    # Files are read from the current position.
     path = tmp_path / 'g.dot'
     path.write_bytes(b'junk' + DOTCODE)
     with open(path, 'rb') as fp:
         fp.seek(4)
         lexer = DotLexer(fp=fp)
-        assert isinstance(lexer.buf, mmap.mmap)
         assert lexer.filename == str(path)
         assert token_texts(lexer) == [b'digraph', b'{', b'a', b'->', b'b', b'}']
+
+
+def test_lexer_partly_read_file(tmp_path):
+    path = tmp_path / 'g.dot'
+    path.write_bytes(b'header\n' + DOTCODE)
+    with open(path, 'rb') as fp:
+        fp.readline()
+        assert DotLexer(fp=fp).buf == DOTCODE
+
+
+def test_lexer_compressed_file(tmp_path):
+    path = tmp_path / 'g.dot.bz2'
+    with bz2.open(path, 'wb') as fp:
+        fp.write(DOTCODE)
+    with bz2.open(path, 'rb') as fp:
+        assert DotLexer(fp=fp).buf == DOTCODE
 
 
 def test_lexer_empty_file(tmp_path):
@@ -158,11 +174,19 @@ def test_lexer_empty_file(tmp_path):
 
 
 def test_lexer_stream():
-    # Streams that can't be mapped are read into memory.
     lexer = DotLexer(fp=io.BytesIO(DOTCODE), filename='g.dot')
     assert lexer.buf == DOTCODE
     assert lexer.filename == 'g.dot'
     assert token_texts(lexer)[0] == b'digraph'
+
+
+def test_lexer_pipe():
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(write_fd, 'wb') as w:
+        w.write(DOTCODE)
+    with os.fdopen(read_fd, 'rb') as fp:
+        lexer = DotLexer(fp=fp)
+        assert lexer.buf == DOTCODE
 
 
 def test_lexer_stream_without_name():
