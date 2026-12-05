@@ -19,7 +19,6 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
 from gi.repository import Gdk, Gtk
-from xdot.ui.elements import Jump
 
 from collections.abc import Iterable
 

@@ -15,7 +15,6 @@
 #
 import math
 import operator
-import warnings
 
 import gi
 
@@ -24,7 +23,6 @@ gi.require_version('PangoCairo', '1.0')
 
 from gi.repository import GLib
 from gi.repository import Gdk
-from gi.repository import Gtk
 from gi.repository import GdkPixbuf
 from gi.repository import Pango
 from gi.repository import PangoCairo

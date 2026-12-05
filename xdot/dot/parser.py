@@ -16,7 +16,8 @@
 
 import sys
 
-from .lexer import ParseError, DotLexer
+from .lexer import ParseError
+from .lexer import DotLexer  # noqa: F401 (re-exported for backward compatibility)
 
 
 EOF = -1

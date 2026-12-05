@@ -31,7 +31,6 @@ import glob
 import os.path
 
 import cairo
-import pytest
 
 from xdot.ui.actions import TooltipContext
 

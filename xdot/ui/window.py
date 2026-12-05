@@ -43,7 +43,6 @@ from . import actions
 from ..dot.lexer import ParseError
 from ._xdotparser import XDotParser
 from . import animation
-from . import actions
 from .elements import Graph
 
 
