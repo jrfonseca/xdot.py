@@ -44,7 +44,7 @@ SUBGRAPH = 18
 class Scanner:
     """Stateless scanner."""
 
-    # should be overriden by derived classes
+    # should be overridden by derived classes
     tokens = []
     symbols = {}
     literals = {}

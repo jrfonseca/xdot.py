@@ -51,7 +51,7 @@ class ParseError(Exception):
 
 class Lexer:
 
-    # should be overriden by derived classes
+    # should be overridden by derived classes
     scanner = None
     tabsize = 8
 
