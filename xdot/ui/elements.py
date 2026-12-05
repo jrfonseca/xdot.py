@@ -591,7 +591,7 @@ class Url:
         self.item = item
         self.url = url
         if highlight is None:
-            highlight = set([item])
+            highlight = {item}
         self.highlight = highlight
 
 
@@ -601,7 +601,7 @@ class Jump:
         self.x = x
         self.y = y
         if highlight is None:
-            highlight = set([item])
+            highlight = {item}
         self.highlight = highlight
 
 
