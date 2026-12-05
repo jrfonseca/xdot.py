@@ -491,9 +491,7 @@ class DotWidget(Gtk.DrawingArea):
 
                 return True
 
-        if event.button == 1 or event.button == 2:
-            return True
-        return False
+        return event.button in (1, 2)
 
     def on_area_scroll_event(self, area, event):
         if event.direction == Gdk.ScrollDirection.UP:
