@@ -8,7 +8,7 @@ xdot.py is an interactive viewer for Graphviz dot graphs, built on PyGObject (GT
 
 ## Commands
 
-GTK bindings come from system packages (`apt install gir1.2-gtk-3.0 python3-gi python3-gi-cairo python3-numpy graphviz`), so use the system `/usr/bin/python3`. A virtualenv or `uv run` will not have `gi` (PyGObject from PyPI needs a C toolchain and GTK dev headers), which is why the tests don't use one.
+GTK bindings come from system packages (`apt install gir1.2-gtk-3.0 python3-gi python3-gi-cairo python3-numpy graphviz`, plus `libgvplugin-neato-layout8` on Ubuntu 26.04, whose `graphviz` only has the `dot` layout; the tests need `neato` and `fdp` too, and `tests/conftest.py` checks for them), so use the system `/usr/bin/python3`. A virtualenv or `uv run` will not have `gi` (PyGObject from PyPI needs a C toolchain and GTK dev headers), which is why the tests don't use one.
 
 - Run from the source tree: `python3 -m xdot [file.dot|-]` (options: `-f <filter>`, `-n` for input that is already xdot, `-g WxH`)
 - Tests use pytest (`python3-pytest`, `python3-pytest-xdist`) and need a display.

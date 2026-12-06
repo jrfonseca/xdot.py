@@ -21,6 +21,7 @@ Every test fails if it logs a GLib/GTK warning, critical or error, or if an
 exception is raised inside a GTK callback (which PyGObject would otherwise
 only print)."""
 
+import subprocess
 import sys
 import traceback
 
@@ -74,11 +75,48 @@ def _log_writer(log_level, fields, n_fields, user_data):
 GLib.log_set_writer_func(_log_writer, None)
 
 
+#
+# Environment checks
+#
+
+# Graphviz layout engines that the tests use: neato through `-f neato` in
+# test_main.py, fdp through `layout=fdp` in some graphs.
+REQUIRED_LAYOUTS = ['dot', 'neato', 'fdp']
+
+
+def _check_graphviz():
+    # `dot -K?` fails, listing the layout engines that are installed.
+    try:
+        p = subprocess.run(
+            ['dot', '-K?'],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        raise pytest.UsageError(
+            'Graphviz not found: `dot` is not on PATH (apt install graphviz)'
+        ) from None
+    layouts = p.stderr.partition('Use one of:')[2].split()
+    missing = [layout for layout in REQUIRED_LAYOUTS if layout not in layouts]
+    if missing:
+        raise pytest.UsageError(
+            'Graphviz lacks the layout engines %s (it has: %s).\n'
+            'Since Ubuntu 26.04 they come in a separate package: '
+            'apt install libgvplugin-neato-layout8'
+            % (', '.join(missing), ' '.join(layouts) or 'none')
+        )
+
+
 def pytest_configure(config):
     if Gdk.Display.get_default() is None:
         raise pytest.UsageError(
             'no display: run under tests/headless.sh, e.g. ./test.sh'
         )
+    # Only once, in the xdist controller, before it starts the workers.
+    if not hasattr(config, 'workerinput'):
+        _check_graphviz()
 
 
 @pytest.fixture(autouse=True)
