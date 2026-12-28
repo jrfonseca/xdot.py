@@ -21,6 +21,7 @@ import cairo
 import pytest
 
 from xdot.ui import elements
+from xdot.ui.pen import Pen
 
 
 @pytest.fixture
@@ -152,6 +153,24 @@ def test_repr(graph):
     a, b = node(g, 'a'), node(g, 'b')
     assert repr(a) == '<Node %s>' % a.id
     assert repr(edge) == '<Edge %r -> %r>' % (a, b)
+
+
+@pytest.mark.parametrize('fontsize', [14, 48])
+@pytest.mark.parametrize('width', [100, 5], ids=['fits', 'shrunk'])
+def test_text_sits_on_baseline(fontsize, width):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 100, 100)
+    pen = Pen()
+    pen.fontsize = fontsize
+    baseline = 80
+    # 'H' has no descender, so its lowest pixels touch the baseline
+    text = elements.TextShape(pen, 50, baseline, 0, width, 'H')
+    text.draw(cairo.Context(surface))
+    surface.flush()
+    stride = surface.get_stride()
+    data = bytes(surface.get_data())
+    inked = [y for y in range(100) if any(data[y * stride : (y + 1) * stride])]
+    assert inked
+    assert abs(inked[-1] + 1 - baseline) <= 1
 
 
 def test_edge_jump_off_curve(graph):
