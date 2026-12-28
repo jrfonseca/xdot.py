@@ -214,11 +214,10 @@ class TextShape(Shape):
         else:
             PangoCairo.update_layout(cr, layout)
 
-        descent = 2  # XXX get descender from font metrics
-
         width, height = layout.get_size()
         width = float(width) / Pango.SCALE
         height = float(height) / Pango.SCALE
+        baseline = float(layout.get_baseline()) / Pango.SCALE
 
         # we know the width that dot thinks this text should have
         # we do not necessarily have a font with the same metrics
@@ -227,11 +226,12 @@ class TextShape(Shape):
             f = self.w / width
             width = self.w  # equivalent to width *= f
             height *= f
-            descent *= f
+            baseline *= f
         else:
             f = 1.0
 
-        y = self.y - height + descent
+        # xdot gives the position of the baseline, Pango draws from the top
+        y = self.y - baseline
 
         if bounding is None or (y <= bounding[3] and bounding[1] <= y + height):
             x = self.x - 0.5 * (1 + self.j) * width
