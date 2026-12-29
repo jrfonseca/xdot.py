@@ -254,6 +254,22 @@ def test_unsupported_color(color, warning, capsys):
     assert warning in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    'gradient',
+    [
+        '[0 0 100 0 2 0 7 -#ff0000 1 7 -#0000ff]',
+        '(50 50 10 50 50 40 2 0 7 -#ff0000 1 7 -#0000ff)',
+        '[0 0 100 0 2 0 11 -0.0 1.0 1.0 1 7 -#0000ff]',
+    ],
+    ids=['linear', 'radial', 'spaces'],
+)
+def test_gradient_uses_first_color(gradient, capsys):
+    graph = xdot_graph(b'C ' + xdot_text(gradient))
+    (shape,) = graph.nodes[0].shapes
+    assert shape.pen.fillcolor == (1.0, 0.0, 0.0, 1.0)
+    assert 'color gradients not supported' in capsys.readouterr().err
+
+
 def test_outputorder():
     assert xdot_graph().outputorder == 'breadthfirst'
     assert (
