@@ -15,6 +15,7 @@
 #
 import math
 import operator
+import sys
 
 import gi
 
@@ -272,9 +273,20 @@ class ImageShape(Shape):
         self.w = w
         self.h = h
         self.path = path
+        self.failed = False
 
     def _draw(self, cr, highlight, bounding):
-        pixbuf = GdkPixbuf.Pixbuf.new_from_file(self.path)
+        if self.failed:
+            return
+        try:
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file(self.path)
+        except GLib.Error as exc:
+            # Skip the image, like Graphviz does, and draw the rest
+            self.failed = True
+            sys.stderr.write(
+                "warning: could not load image '%s': %s\n" % (self.path, exc.message)
+            )
+            return
         sx = float(self.w) / float(pixbuf.get_width())
         sy = float(self.h) / float(pixbuf.get_height())
         cr.save()

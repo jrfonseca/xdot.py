@@ -191,6 +191,14 @@ def test_ellipse_without_size(cr, filled):
     elements.EllipseShape(Pen(), 8, 8, 0, 0, filled).draw(cr)
 
 
+def test_unreadable_image(cr, capsys):
+    image = elements.ImageShape(Pen(), 0, 16, 16, 16, 'nosuchimage.png')
+    image.draw(cr)
+    image.draw(cr)
+    # Only warn once, not on every redraw
+    assert capsys.readouterr().err.count('could not load image') == 1
+
+
 def test_edge_jump_off_curve(graph):
     # Inside the bounding box of a diagonal edge's spline, but away from the
     # curve itself, there is nothing to jump through.
