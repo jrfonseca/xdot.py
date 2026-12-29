@@ -1,0 +1,7 @@
+// Graphviz before 12 gives these points a radius of 0
+graph {
+  join [ shape=point width=0 ]
+  parent -- join
+  join -- child1
+  join -- child2
+}
