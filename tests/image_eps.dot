@@ -1,0 +1,5 @@
+// Graphviz accepts EPS images, but GdkPixbuf can't read them
+digraph {
+  a [label="", image="tests/sample.eps"]
+  a -> b
+}
