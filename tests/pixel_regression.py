@@ -248,6 +248,7 @@ def cmd_compare(args):
     os.makedirs(os.path.join(report, 'images'))
 
     changed = []  # (path, description, base png, head png, diff png)
+    added = []  # likewise, for new graphs, which are expected to differ
     notes = []  # (path, description)
     identical = 0
 
@@ -283,18 +284,22 @@ def cmd_compare(args):
                 save_png(os.path.join(report, rd), diff_image(load_png(base_png), mask))
                 total = mask.size
                 reason = '%u pixels differ (%.3f%%)' % (count, 100.0 * count / total)
-            changed.append((path, reason, rb, rh, rd))
+            entry = (path, reason, rb, rh, rd)
+            (added if path in args.new else changed).append(entry)
         else:
             identical += 1
 
-    write_html(report, base, head, changed, notes, identical, args)
+    write_html(report, base, head, changed, added, notes, identical, args)
 
     for path, reason, _, _, _ in changed:
         sys.stdout.write('CHANGED  %s: %s\n' % (path, reason))
+    for path, reason, _, _, _ in added:
+        sys.stdout.write('NEW      %s: %s\n' % (path, reason))
     for path, note in notes:
         sys.stdout.write('NOTE     %s: %s\n' % (path, note))
     sys.stdout.write(
-        '%u identical, %u changed, %u notes\n' % (identical, len(changed), len(notes))
+        '%u identical, %u changed, %u new and different, %u notes\n'
+        % (identical, len(changed), len(added), len(notes))
     )
     sys.stdout.write(
         'report: %s\n' % os.path.join(os.path.abspath(report), 'index.html')
@@ -303,7 +308,7 @@ def cmd_compare(args):
     return 1 if changed else 0
 
 
-def write_html(report, base, head, changed, notes, identical, args):
+def write_html(report, base, head, changed, added, notes, identical, args):
     e = html.escape
 
     def side(manifest):
@@ -313,14 +318,25 @@ def write_html(report, base, head, changed, notes, identical, args):
             e(manifest['dot']),
         )
 
-    rows = []
-    for path, reason, rb, rh, rd in changed:
-        diff = '<a href="%s"><img src="%s"></a>' % (e(rd), e(rd)) if rd else '(no diff)'
-        rows.append(
-            '<tr><th colspan="3">%s &mdash; %s</th></tr>\n'
-            '<tr><td><a href="%s"><img src="%s"></a></td>'
-            '<td><a href="%s"><img src="%s"></a></td><td>%s</td></tr>\n'
-            % (e(path), e(reason), e(rb), e(rb), e(rh), e(rh), diff)
+    def table(entries):
+        if not entries:
+            return '<p>None.</p>'
+        rows = []
+        for path, reason, rb, rh, rd in entries:
+            diff = (
+                '<a href="%s"><img src="%s"></a>' % (e(rd), e(rd))
+                if rd
+                else '(no diff)'
+            )
+            rows.append(
+                '<tr><th colspan="3">%s &mdash; %s</th></tr>\n'
+                '<tr><td><a href="%s"><img src="%s"></a></td>'
+                '<td><a href="%s"><img src="%s"></a></td><td>%s</td></tr>\n'
+                % (e(path), e(reason), e(rb), e(rb), e(rh), e(rh), diff)
+            )
+        return (
+            '<table>\n<tr><th>Base</th><th>Head</th><th>Diff</th></tr>\n%s</table>'
+            % ''.join(rows)
         )
 
     note_items = ''.join(
@@ -342,9 +358,11 @@ td img { max-width: 30vw; max-height: 60vh; }
 <tr><th>Base</th><td>%s</td></tr>
 <tr><th>Head</th><td>%s</td></tr>
 <tr><th>Tolerance</th><td>channel delta &gt; %u, more than %u pixels</td></tr>
-<tr><th>Result</th><td>%u identical, %u changed, %u notes</td></tr>
+<tr><th>Result</th><td>%u identical, %u changed, %u new and different, %u notes</td></tr>
 </table>
 <h2>Changed</h2>
+%s
+<h2>New graphs that render differently</h2>
 %s
 <h2>Notes</h2>
 <ul>%s</ul>
@@ -357,13 +375,10 @@ td img { max-width: 30vw; max-height: 60vh; }
                 args.max_pixels,
                 identical,
                 len(changed),
+                len(added),
                 len(notes),
-                (
-                    '<table>\n<tr><th>Base</th><th>Head</th><th>Diff</th></tr>\n%s</table>'
-                    % ''.join(rows)
-                )
-                if rows
-                else '<p>None.</p>',
+                table(changed),
+                table(added),
                 note_items or '<li>None.</li>',
             )
         )
@@ -478,8 +493,9 @@ def cmd_run(args):
 
     base_sha = git('rev-parse', '--verify', (args.base or default_base()) + '^{commit}')
     base_dir = os.path.join(BUILD, 'renders', '%s-%s' % (base_sha, key))
+    base_tree = worktree(base_sha)
     render_tree(
-        worktree(base_sha),
+        base_tree,
         base_dir,
         files,
         base_sha,
@@ -505,9 +521,16 @@ def cmd_run(args):
         head_dir = os.path.join(BUILD, 'renders', 'worktree')
         render_tree(REPO, head_dir, files, label, args.jobs, cache=False)
 
+    # A graph added along with a fix is meant to render differently, so it
+    # doesn't fail the run.  Graphs named on the command line always count.
+    new = set()
+    if not args.files:
+        new = {f for f in files if not os.path.exists(os.path.join(base_tree, f))}
+
     compare_args = argparse.Namespace(
         base=base_dir,
         head=head_dir,
+        new=new,
         report=args.report,
         threshold=args.threshold,
         max_pixels=args.max_pixels,
@@ -571,7 +594,7 @@ def main():
     p.add_argument('head')
     p.add_argument('--report', default=os.path.join(BUILD, 'report'))
     tolerance(p)
-    p.set_defaults(func=cmd_compare)
+    p.set_defaults(func=cmd_compare, new=())
 
     args = parser.parse_args()
     # Keep our messages in order with those of child processes.

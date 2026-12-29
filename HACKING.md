@@ -46,7 +46,8 @@ working tree:
     tests/pixel_regression.py run --base 1.6       # against any commit-ish
     tests/pixel_regression.py run --base HEAD~1 --head HEAD tests/issue_94.dot
 
-It exits with status 1 if any image changed, and writes a side-by-side report
+It exits with status 1 if any image changed (except for graphs that the
+reference commit doesn't have, unless you name them), and writes a side-by-side report
 to `build/pixel/report/index.html`.  It runs under `tests/headless.sh` automatically
 when there is no display.  Pull requests and pushes to branches other than
 `main` run the same check in CI.  Label a PR `rendering-change` when a change is
