@@ -359,7 +359,6 @@ class PolygonShape(Shape):
         pen = self.select_pen(highlight)
         if self.filled:
             cr.set_source_rgba(*pen.fillcolor)
-            cr.fill_preserve()
             cr.fill()
         else:
             cr.set_dash(pen.dash)
@@ -464,7 +463,6 @@ class BezierShape(Shape):
         pen = self.select_pen(highlight)
         if self.filled:
             cr.set_source_rgba(*pen.fillcolor)
-            cr.fill_preserve()
             cr.fill()
         else:
             cr.set_dash(pen.dash)

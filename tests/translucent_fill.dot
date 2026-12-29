@@ -1,0 +1,7 @@
+// The fills should be equally dark
+graph {
+  node [style=filled, fillcolor="#ff000040", label=""]
+  polygon [shape=box]
+  ellipse [shape=ellipse]
+  bezier [shape=box, style="filled,rounded"]
+}

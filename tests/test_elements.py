@@ -17,6 +17,8 @@
 and clipping decisions, and hit-testing, checked on graphs laid out by
 Graphviz and drawn onto an off-screen Cairo surface."""
 
+import sys
+
 import cairo
 import pytest
 
@@ -189,6 +191,25 @@ def test_text_sits_on_baseline(fontsize, width):
 def test_ellipse_without_size(cr, filled):
     # Graphviz before 12 writes a radius of 0 for shape=point width=0
     elements.EllipseShape(Pen(), 8, 8, 0, 0, filled).draw(cr)
+
+
+@pytest.mark.parametrize(
+    'cls, args',
+    [
+        (elements.PolygonShape, ([(0, 0), (16, 0), (16, 16), (0, 16)],)),
+        (elements.BezierShape, ([(0, 0), (40, 0), (40, 16), (0, 16)],)),
+        (elements.EllipseShape, (8, 8, 8, 8)),
+    ],
+)
+def test_translucent_fill(cr, cls, args):
+    pen = Pen()
+    pen.fillcolor = (1.0, 0.0, 0.0, 0.25)
+    cls(pen, *args, filled=True).draw(cr)
+    surface = cr.get_target()
+    surface.flush()
+    pixel = 8 * surface.get_stride() + 8 * 4
+    alpha = surface.get_data()[pixel + (3 if sys.byteorder == 'little' else 0)]
+    assert abs(alpha - 64) <= 1
 
 
 def test_unreadable_image(cr, capsys):
