@@ -266,6 +266,12 @@ def test_newer_xdotversion_warns(capsys):
     assert 'warning: xdot version 99.0' in capsys.readouterr().err
 
 
+def test_label_backslashes_in_second_graph_statement():
+    label = rb'_ldraw_="F 14 5 -Times T 50 50 0 20 3 -a\\b T 50 30 0 20 1 -c"'
+    graph = xdot_graph(edge=b'graph [%s];' % label)
+    assert [shape.t for shape in graph.shapes] == ['a\\b', 'c']
+
+
 def test_edge_without_pos_is_skipped():
     graph = xdot_graph(edge=b'a -> a;')
     assert graph.edges == []
