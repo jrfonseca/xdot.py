@@ -173,6 +173,12 @@ def test_text_sits_on_baseline(fontsize, width):
     assert abs(inked[-1] + 1 - baseline) <= 1
 
 
+@pytest.mark.parametrize('filled', [False, True])
+def test_ellipse_without_size(cr, filled):
+    # Graphviz before 12 writes a radius of 0 for shape=point width=0
+    elements.EllipseShape(Pen(), 8, 8, 0, 0, filled).draw(cr)
+
+
 def test_edge_jump_off_curve(graph):
     # Inside the bounding box of a diagonal edge's spline, but away from the
     # curve itself, there is nothing to jump through.

@@ -303,7 +303,9 @@ class EllipseShape(Shape):
     def _draw(self, cr, highlight, bounding):
         cr.save()
         cr.translate(self.x0, self.y0)
-        cr.scale(self.w, self.h)
+        # A point can have no size, but Cairo can't scale to zero.  Graphviz's
+        # Cairo renderer uses the same minimum.
+        cr.scale(max(self.w, 0.01), max(self.h, 0.01))
         cr.move_to(1.0, 0.0)
         cr.arc(0.0, 0.0, 1.0, 0, 2.0 * math.pi)
         cr.restore()
