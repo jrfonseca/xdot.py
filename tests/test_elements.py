@@ -187,6 +187,29 @@ def test_text_sits_on_baseline(fontsize, width):
     assert abs(inked[-1] + 1 - baseline) <= 1
 
 
+@pytest.mark.parametrize('fontname', ['Times-Roman', 'Helvetica', 'Courier'])
+def test_overline_above_text(fontname):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 100, 100)
+    pen = Pen()
+    pen.fontsize = 48
+    pen.fontname = fontname
+    pen.color = (1.0, 0.0, 0.0, 1.0)
+    pen.overline = True
+    elements.TextShape(pen, 50, 80, 0, 100, 'b').draw(cairo.Context(surface))
+    surface.flush()
+    stride = surface.get_stride()
+    data = bytes(surface.get_data())
+    inked = [any(data[y * stride : (y + 1) * stride]) for y in range(100)]
+    # The line, a gap, and the letter
+    runs = [y for y in range(1, 100) if inked[y] and not inked[y - 1]]
+    assert len(runs) == 2
+    # The line has the color of the text
+    b, g, r, a = data[runs[0] * stride + 50 * 4 :][:4]
+    if sys.byteorder == 'big':
+        a, r, g, b = b, g, r, a
+    assert a and r == a and g == b == 0
+
+
 @pytest.mark.parametrize('filled', [False, True])
 def test_ellipse_without_size(cr, filled):
     # Graphviz before 12 writes a radius of 0 for shape=point width=0

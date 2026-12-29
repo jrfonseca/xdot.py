@@ -234,8 +234,6 @@ class XDotAttrParser:
         self.pen.subscript = bool(flags & Pen.SUBSCRIPT)
         self.pen.strikethrough = bool(flags & Pen.STRIKE_THROUGH)
         self.pen.overline = bool(flags & Pen.OVERLINE)
-        if self.pen.overline:
-            sys.stderr.write('warning: overlined text not supported yet\n')
 
     def handle_text(self, x, y, j, w, t):
         self.shapes.append(elements.TextShape(self.pen, x, y, j, w, t))

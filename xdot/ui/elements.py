@@ -244,6 +244,18 @@ class TextShape(Shape):
             PangoCairo.show_layout(cr, layout)
             cr.restore()
 
+            if self.pen.overline:
+                # Along the top of the text, like Graphviz.  In some fonts, such
+                # as Nimbus Roman, that is where the ascenders end, so leave a
+                # gap.  Pango's own overline touches them too.
+                top = min(y, self.y - 0.9 * self.pen.fontsize * f)
+                cr.set_source_rgba(*self.select_pen(highlight).color)
+                cr.move_to(x, top)
+                cr.line_to(x + width, top)
+                cr.set_dash(self.pen.dash)
+                cr.set_line_width(self.pen.linewidth)
+                cr.stroke()
+
         if 0:  # DEBUG
             # show where dot thinks the text should appear
             cr.set_source_rgba(1, 0, 0, 0.9)

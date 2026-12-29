@@ -1,0 +1,5 @@
+graph {
+  a [label=<<O>over</O> plain>]
+  b [label=<<O><U>over and under</U></O>>]
+  c [label=<<O><B><FONT COLOR="red" POINT-SIZE="28">bold</FONT></B></O>>]
+}
