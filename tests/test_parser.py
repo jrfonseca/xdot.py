@@ -277,6 +277,16 @@ def test_outputorder():
     )
 
 
+@pytest.mark.parametrize(
+    'style, dash', [('solid', ()), ('dashed', (6,)), ('dotted', (2, 6))]
+)
+def test_line_style(style, dash):
+    # The same dashes as Graphviz's Cairo renderer
+    graph = xdot_graph(b'S ' + xdot_text(style))
+    (shape,) = graph.nodes[0].shapes
+    assert shape.pen.dash == dash
+
+
 def test_newer_xdotversion_warns(capsys):
     xdot_graph(graph_attrs=b', xdotversion=99.0')
     assert 'warning: xdot version 99.0' in capsys.readouterr().err

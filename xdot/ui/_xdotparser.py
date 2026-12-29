@@ -220,7 +220,7 @@ class XDotAttrParser:
         elif style == "dashed":
             self.pen.dash = (6,)  # 6pt on, 6pt off
         elif style == "dotted":
-            self.pen.dash = (2, 4)  # 2pt on, 4pt off
+            self.pen.dash = (2, 6)  # 2pt on, 6pt off
 
     def handle_font(self, size, name):
         self.pen.fontsize = size
