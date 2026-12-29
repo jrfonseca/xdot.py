@@ -97,7 +97,9 @@ class XDotAttrParser:
 
     def read_color(self):
         # See http://www.graphviz.org/doc/info/attrs.html#k:color
-        c = self.read_text()
+        return self.parse_color(self.read_text())
+
+    def parse_color(self, c):
         c1 = c[:1]
         if c1 == '#':
             hex2float = lambda h: float(int(h, 16) / 255.0)
@@ -117,7 +119,14 @@ class XDotAttrParser:
             return r, g, b, a
         elif c1 == "[" or c1 == "(":
             sys.stderr.write('warning: color gradients not supported yet\n')
-            return None
+            # Use the first color instead.  The format is
+            # "[x0 y0 x1 y1 n (offset len -color)* ]" for linear gradients, and
+            # "(x0 y0 r0 x1 y1 r1 n (offset len -color)* )" for radial ones.
+            skip = 6 if c1 == "[" else 8
+            mo = re.match(r'.\s*(?:\S+\s+){%d}(\d+)\s+-' % skip, c)
+            if mo is None:
+                return None
+            return self.parse_color(c[mo.end() : mo.end() + int(mo.group(1))])
         else:
             return lookup_color(c)
 
