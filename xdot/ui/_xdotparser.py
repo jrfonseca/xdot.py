@@ -279,9 +279,23 @@ class XDotParser(DotParser):
         self.shapes = []
         self.node_by_name = {}
         self.top_graph = True
+        self.subgraph_depth = 0
         self.width = 0
         self.height = 0
         self.outputorder = 'breadthfirst'
+
+    def parse_subgraph(self):
+        self.subgraph_depth += 1
+        id = DotParser.parse_subgraph(self)
+        self.subgraph_depth -= 1
+        return id
+
+    def parse_draw_attr(self, attrs, name, escaped_label=True):
+        # Of all the drawing attributes, Graphviz only escapes the backslashes in
+        # the labels of nodes, edges and the top-level graph.  Cluster, head and
+        # tail labels are written as they are.
+        escaped = name == '_ldraw_' and escaped_label and not self.broken_backslashes
+        return XDotAttrParser(self, attrs[name], not escaped).parse()
 
     def handle_graph(self, attrs):
         if self.top_graph:
@@ -330,8 +344,11 @@ class XDotParser(DotParser):
 
         for attr in ("_draw_", "_ldraw_", "_hdraw_", "_tdraw_", "_hldraw_", "_tldraw_"):
             if attr in attrs:
-                parser = XDotAttrParser(self, attrs[attr], self.broken_backslashes)
-                self.shapes.extend(parser.parse())
+                self.shapes.extend(
+                    self.parse_draw_attr(
+                        attrs, attr, escaped_label=self.subgraph_depth == 0
+                    )
+                )
 
     def decode_attr(self, attrs, name):
         try:
@@ -385,8 +402,7 @@ class XDotParser(DotParser):
         shapes = []
         for attr in ("_draw_", "_ldraw_"):
             if attr in attrs:
-                parser = XDotAttrParser(self, attrs[attr], self.broken_backslashes)
-                shapes.extend(parser.parse())
+                shapes.extend(self.parse_draw_attr(attrs, attr))
         url = self.decode_attr(attrs, 'URL')
         tooltip = self.interpret_esc_nl(self.decode_attr(attrs, 'tooltip'))
         node = elements.Node(id, x, y, w, h, shapes, url, tooltip)
@@ -404,8 +420,7 @@ class XDotParser(DotParser):
         shapes = []
         for attr in ("_draw_", "_ldraw_", "_hdraw_", "_tdraw_", "_hldraw_", "_tldraw_"):
             if attr in attrs:
-                parser = XDotAttrParser(self, attrs[attr], self.broken_backslashes)
-                shapes.extend(parser.parse())
+                shapes.extend(self.parse_draw_attr(attrs, attr))
         if shapes:
             src = self.node_by_name[src_id]
             dst = self.node_by_name[dst_id]

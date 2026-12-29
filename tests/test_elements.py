@@ -142,6 +142,18 @@ def test_get_text(graph):
     assert node(g, 'b').get_text() is None
 
 
+def test_label_backslashes(graph):
+    with open('tests/label_backslashes.dot', 'rb') as fp:
+        g = graph(fp.read())
+    shapes = list(g.shapes)
+    for element in g.nodes + g.edges:
+        shapes += element.shapes
+    texts = [shape.t for shape in shapes if isinstance(shape, elements.TextShape)]
+    for name in 'graph', 'cluster', 'node', 'edge', 'head', 'tail':
+        assert 'C:\\%s\\x' % name in texts
+    assert texts.count('second line') == 6
+
+
 def test_get_size(graph):
     g = graph(b'digraph { a }')
     assert g.get_size() == (g.width, g.height)

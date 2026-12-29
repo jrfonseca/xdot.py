@@ -1,0 +1,10 @@
+// Graphviz escapes the backslashes of node, edge and graph labels in its xdot
+// output, but not those of cluster, head and tail labels
+digraph {
+  label="C:\\graph\\x\nsecond line"
+  subgraph cluster_a {
+    label="C:\\cluster\\x\nsecond line"
+    a [label="C:\\node\\x\nsecond line"]
+  }
+  a -> b [label="C:\\edge\\x\nsecond line" headlabel="C:\\head\\x\nsecond line" taillabel="C:\\tail\\x\nsecond line"]
+}
