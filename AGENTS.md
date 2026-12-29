@@ -64,7 +64,7 @@ Tooltips go through the static `TooltipContext` in `actions.py`. The Graphviz `t
 ## Conventions
 
 - One concern per commit, small diffs. Commit subjects are imperative sentences, optionally prefixed with the area (`ci:`, `tests:`), e.g. `ci: Install librsvg2-common on Ubuntu 22.04 too`.
-- Bug fixes come with a test: a regression graph in `tests/` (named after the issue or PR) or a case in `tests/test_ui.py` / `tests/test_parser.py`.
+- Bug fixes come with a test. If a graph triggers the bug, always add a minimal one (`tests/*.dot`, named after the issue if there is one, otherwise after what it shows), even if a unit test covers the fix too: unit tests such as `tests/test_elements.py` are tied to internals that may change, and are an addition to the graph, not a replacement. For other bugs, add a case to the matching `tests/test_*.py`. If the bug depends on the Graphviz version, say so in a comment in the graph, and check that it fails without the fix on an affected release (`./docker-test.sh -r 24.04 tests/test_graphs.py -k <name>`).
 - A change that alters rendering on purpose is labelled `rendering-change` when it goes through a PR, and the pixel report is reviewed.
 - Keep the public embedding API stable (`DotWidget`, `DotWindow`, `on_click`, `on_hover`, `error_dialog`, `set_dotcode`, `set_xdotcode`, the `xdot.dot.parser.XDotParser` re-export): other applications subclass it.
 - The apt package lists in `.github/workflows/build.yml` are parsed by `docker-test.sh`: keep each job's `apt-install` step as a single `run:` line.

@@ -25,9 +25,11 @@ for other platforms.
 - Run the tests before submitting: `./test.sh` (headless, as CI does) or
   `python3 -m pytest -n auto` with a display.  See `HACKING.md`.
 - Run `pre-commit run --all-files` (formatting with ruff, lint, spelling).
-- Add a test for bug fixes: a regression graph in `tests/` named after the
-  issue (`issue_NN.dot`), or a case in `tests/test_ui.py` or
-  `tests/test_parser.py`.
+- Add a test for bug fixes.  If a graph triggers the bug, add a minimal one
+  (`tests/*.dot`), even if you also add a unit test: it covers the whole path
+  from Graphviz to the screen, and keeps working when the internals change.
+  `tests/test_graphs.py` picks it up automatically.  For other bugs, add a
+  case to the matching `tests/test_*.py`.
 - If your change alters rendering on purpose, say so in the PR; the
   maintainer will add the `rendering-change` label.  CI compares the
   rendering of every test graph before and after your change.
