@@ -1120,16 +1120,33 @@ def test_print(win, monkeypatch):
     assert calls[1][2] is settings
 
 
-def test_print_draws_page(win):
+@pytest.mark.parametrize('width_factor, height_factor', [(0.5, 1), (1, 0.5)])
+def test_print_draws_page(win, width_factor, height_factor):
     w = win.dotwidget
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 640, 480)
+    # Zoom in until the graph background extends beyond the view on all sides.
+    w.zoom_image(50, center=True)
+    rect = w.get_allocation()
+    surface = cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None)
 
     class FakePrintContext:
         def get_cairo_context(self):
             return cairo.Context(surface)
 
+        def get_width(self):
+            return rect.width * width_factor
+
+        def get_height(self):
+            return rect.height * height_factor
+
     op = Gtk.PrintOperation()
-    assert w.begin_print(op, FakePrintContext())
-    w.draw_page(op, FakePrintContext(), 0)
-    surface.flush()
-    assert any(surface.get_data())
+    context = FakePrintContext()
+    assert w.begin_print(op, context)
+    w.draw_page(op, context, 0)
+
+    # Either page shape should fit the visible part at half size, centered.
+    x, y, width, height = surface.ink_extents()
+    # Cairo rounds both edges of the ink bounds out to whole pixels.
+    assert width == approx(rect.width / 2, abs=2)
+    assert height == approx(rect.height / 2, abs=2)
+    assert x + width / 2 == approx(context.get_width() / 2, abs=1)
+    assert y + height / 2 == approx(context.get_height() / 2, abs=1)
