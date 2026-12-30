@@ -263,3 +263,30 @@ def test_edge_jump_off_curve(graph):
                     assert not edge.is_inside(x, y, radius)
                     return
     pytest.fail('no diagonal edge found')
+
+
+def test_hit_test_skips_far_edges(graph, monkeypatch):
+    # Solving for the distance to a curve is slow, so on big graphs it must
+    # only be done for the edges near the pointer (issue 75)
+    g = graph(b'digraph { rankdir=LR; a -> b [label=x]; c -> d [label=y] }')
+    near, far = g.edges
+    measured = []
+    original = elements.BezierShape.get_smallest_distance
+
+    def get_smallest_distance(self, x, y):
+        measured.append(self)
+        return original(self, x, y)
+
+    monkeypatch.setattr(
+        elements.BezierShape, 'get_smallest_distance', get_smallest_distance
+    )
+    # The middle of the edge, away from its ends
+    (x0, y0), (x1, y1) = near.points[0], near.points[-1]
+    x, y = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    assert near.is_inside(x, y, 1.0)
+    assert near.get_jump(x, y, 1.0).item is near
+    assert measured
+    del measured[:]
+    assert not far.is_inside(x, y, 1.0)
+    assert far.get_jump(x, y, 1.0) is None
+    assert not measured

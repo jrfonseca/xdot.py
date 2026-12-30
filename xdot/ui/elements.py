@@ -703,29 +703,23 @@ class Edge(Element):
             return True
         if self.is_inside_end(x, y, radius):
             return True
+        return self._is_on_curve(x, y, radius)
 
+    def _is_on_curve(self, x, y, radius):
+        around = (x - radius, y - radius, x + radius, y + radius)
         for shape in self.shapes:
-            min_dist = shape.get_smallest_distance(x, y)
-            if min_dist is not None and min_dist <= radius:
+            # Computing the distance is slow, so rule out far shapes first
+            if not shape._intersects(around):
+                continue
+            distance = shape.get_smallest_distance(x, y)
+            if distance is not None and distance <= radius:
                 return True
-
         return False
 
     def get_jump(self, x, y, radius, to_dst=False):
-        for shape in self.shapes:
-            x1, y1, x2, y2 = shape.bounding
-            if x1 - radius <= x <= x2 + radius and y1 - radius <= y <= y2 + radius:
-                break
-
-        else:
-            return None
-
-        for shape in self.shapes:
-            distance = shape.get_smallest_distance(x, y)
-            if distance is not None and distance <= radius:
-                jmp_dest = self.dst if to_dst else self.src
-                return Jump(self, jmp_dest.x, jmp_dest.y)
-
+        if self._is_on_curve(x, y, radius):
+            jmp_dest = self.dst if to_dst else self.src
+            return Jump(self, jmp_dest.x, jmp_dest.y)
         return None
 
     def get_url(self, x, y, radius):
