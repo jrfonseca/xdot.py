@@ -38,6 +38,9 @@ class DragAction:
             _window, x, y, _state = event.window.get_device_position(event.device)
         else:
             x, y = event.x, event.y
+        self._drag_to(x, y)
+
+    def _drag_to(self, x, y):
         deltax = self.prevmousex - x
         deltay = self.prevmousey - y
         self.drag(deltax, deltay)
@@ -45,6 +48,9 @@ class DragAction:
         self.prevmousey = y
 
     def on_button_release(self, event):
+        # The pointer may have moved since the last motion event, notably when
+        # redraws are slow
+        self._drag_to(event.x, event.y)
         self.stopmousex = event.x
         self.stopmousey = event.y
         self.stop()
@@ -162,6 +168,10 @@ class NullAction(DragAction):
         else:
             dot_widget.get_window().set_cursor(None)
             dot_widget.set_highlight(None)
+
+    def on_button_release(self, event):
+        # Nothing is being dragged, and there may have been no button press
+        self.stop()
 
 
 class PanAction(DragAction):

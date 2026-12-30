@@ -232,6 +232,29 @@ def test_pan_middle_button(win):
     assert w.y == approx(110.0)
 
 
+@pytest.mark.parametrize('moved', [False, True])
+def test_pan_release_after_last_motion(win, moved):
+    # On a slow redraw, the pointer moves on between the last motion event and
+    # the button release (issue 75)
+    w = win.dotwidget
+    set_view(w, 100.0, 100.0, 2.0)
+    button(w, Gdk.EventType.BUTTON_PRESS, 100, 100)
+    if moved:
+        motion(w, 120, 110, Gdk.ModifierType.BUTTON1_MASK)
+    button(
+        w, Gdk.EventType.BUTTON_RELEASE, 150, 130, state=Gdk.ModifierType.BUTTON1_MASK
+    )
+    assert w.x == approx(100.0 - 50 / 2.0)
+    assert w.y == approx(100.0 - 30 / 2.0)
+
+
+def test_release_without_press(win):
+    w = win.dotwidget
+    set_view(w, 100.0, 100.0, 1.0)
+    button(w, Gdk.EventType.BUTTON_RELEASE, 150, 130)
+    assert (w.x, w.y) == (100.0, 100.0)
+
+
 def test_zoom_drag(win):
     w = win.dotwidget
     set_view(w, 100.0, 100.0, 1.0)
