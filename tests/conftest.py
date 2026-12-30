@@ -21,12 +21,17 @@ Every test fails if it logs a GLib/GTK warning, critical or error, or if an
 exception is raised inside a GTK callback (which PyGObject would otherwise
 only print)."""
 
+import os
 import subprocess
 import sys
 import traceback
 
 import gi
 import pytest
+
+# Input methods such as fcitx and IBus take the keys sent to a text entry and
+# send them again later, after the test has moved on.
+os.environ['GTK_IM_MODULE'] = 'gtk-im-context-simple'
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
