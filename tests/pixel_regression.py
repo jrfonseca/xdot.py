@@ -44,6 +44,7 @@ import multiprocessing
 import multiprocessing.pool
 import os
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -58,6 +59,17 @@ RENDER_VERSION = 1
 
 # Seconds allowed for drawing one graph with Graphviz for the report.
 GRAPHVIZ_TIMEOUT = 120
+
+# Override the attributes that Graphviz applies when it draws, and that xdot
+# ignores, so that the images are comparable.  They win over what the graph sets.
+# - Not overridden: margin, because clusters inherit it and it changes the layout.
+# - With ratio, size affects the layout too, see render_graphviz_like.
+GRAPHVIZ_OPTIONS = [
+    '-Gpad=0',
+    '-Grotate=0',  # also wins over landscape and orientation
+    '-Gviewport=',
+]
+GRAPHVIZ_DPI = 96.0  # like render_one; also wins over resolution
 
 # Per-channel difference shown between xdot's and Graphviz's images.  Lower
 # values mark rounding differences too.
@@ -243,15 +255,15 @@ def compare_images(base_path, head_path, threshold):
     return int(mask.sum()), mask, None
 
 
-def render_graphviz(job):
+def render_graphviz(path, out_path, dpi=GRAPHVIZ_DPI, keep_size=False):
     """Draw a graph with Graphviz itself, for the report only.
 
     Returns None or an error message."""
 
-    path, out_path = job
-    # Graphviz pads bitmaps by default, but not xdot output.  The resolution
-    # is 96 dpi by default, like in render_one.
-    cmd = ['dot', '-Gpad=0', '-Tpng', '-o', out_path, path]
+    cmd = ['dot'] + GRAPHVIZ_OPTIONS + ['-Gdpi=%.6f' % dpi]
+    if not keep_size:
+        cmd.append('-Gsize=')
+    cmd += ['-Tpng', '-o', out_path, path]
     try:
         # Input paths are relative to the repository root, see render_tree
         proc = subprocess.run(
@@ -269,6 +281,45 @@ def render_graphviz(job):
         return None
     message = proc.stderr.decode(errors='replace').strip()
     return message or 'no image, dot exited with status %d' % proc.returncode
+
+
+def png_size(path):
+    """Return the (width, height) of a PNG file."""
+    with open(path, 'rb') as fp:
+        header = fp.read(24)
+    return struct.unpack('>II', header[16:24])
+
+
+def similar_size(a, b):
+    """Whether sizes only differ by rounding, which Graphviz does differently."""
+    return abs(a[0] - b[0]) <= 2 and abs(a[1] - b[1]) <= 2
+
+
+def render_graphviz_like(job):
+    """Draw a graph with Graphviz, at the size of xdot's image if possible.
+
+    Returns None or an error message."""
+
+    path, head_path, out_path = job
+    error = render_graphviz(path, out_path)
+    if error:
+        return error
+    head_size = png_size(head_path)
+    if similar_size(png_size(out_path), head_size):
+        return None
+
+    # The layout depends on size when the graph sets ratio.  Keep size, and undo
+    # its scaling through the resolution instead.
+    retry_path = out_path + '.retry.png'
+    error = render_graphviz(path, retry_path, keep_size=True)
+    if not error:
+        dpi = GRAPHVIZ_DPI * max(head_size) / max(png_size(retry_path))
+        error = render_graphviz(path, retry_path, dpi=dpi, keep_size=True)
+    if not error and similar_size(png_size(retry_path), head_size):
+        os.replace(retry_path, out_path)
+    elif os.path.exists(retry_path):
+        os.remove(retry_path)
+    return None
 
 
 def over_white(pixels):
@@ -289,8 +340,7 @@ def graphviz_diff(head_path, graphviz_path, out_path):
     head = load_png(head_path)
     graphviz = over_white(load_png(graphviz_path))
     (hh, hw), (gh, gw) = head.shape[:2], graphviz.shape[:2]
-    # The sizes are rounded differently
-    if abs(hh - gh) > 2 or abs(hw - gw) > 2:
+    if not similar_size((hw, hh), (gw, gh)):
         return 'size %ux%u, Graphviz %ux%u' % (hw, hh, gw, gh)
     h, w = min(hh, gh), min(hw, gw)
     head, graphviz = head[:h, :w], graphviz[:h, :w]
@@ -309,10 +359,13 @@ def add_graphviz_images(report, entries):
         os.path.join('images', output_name(path)[: -len('.png')] + '.graphviz.png')
         for path in paths
     ]
-    jobs = [(path, os.path.join(report, image)) for path, image in zip(paths, images)]
+    jobs = [
+        (entry[0], os.path.join(report, entry[3]), os.path.join(report, image))
+        for entry, image in zip(entries, images)
+    ]
     # Threads are enough, the work happens in the dot processes
     with multiprocessing.pool.ThreadPool() as pool:
-        errors = pool.map(render_graphviz, jobs, chunksize=1)
+        errors = pool.map(render_graphviz_like, jobs, chunksize=1)
     result = {}
     for entry, image, error in zip(entries, images, errors):
         path, head_image = entry[0], entry[3]
