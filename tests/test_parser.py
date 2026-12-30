@@ -298,6 +298,12 @@ def test_label_backslashes_in_second_graph_statement():
     assert [shape.t for shape in graph.shapes] == ['a\\b', 'c']
 
 
+@pytest.mark.parametrize('rotate, warns', [(b'90', True), (b'0', False)])
+def test_rotate_warns(rotate, warns, capsys):
+    xdot_graph(graph_attrs=b', rotate=' + rotate)
+    assert ('rotate=90 not supported' in capsys.readouterr().err) == warns
+
+
 def test_edge_without_pos_is_skipped():
     graph = xdot_graph(edge=b'a -> a;')
     assert graph.edges == []

@@ -323,6 +323,10 @@ class XDotParser(DotParser):
             except KeyError:
                 pass
 
+            # Graphviz leaves the rotation to the renderer
+            if attrs.get('rotate') == b'90':
+                sys.stderr.write('warning: rotate=90 not supported yet\n')
+
             # Parse output order
             try:
                 self.outputorder = attrs['outputorder'].decode(self.charset)
