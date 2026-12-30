@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>xdot</title>
+  <rect x="6" y="6" width="116" height="116" rx="14" fill="#ffffff" stroke="#888a85" stroke-width="4"/>
+  <g fill="none" stroke="#2e3436" stroke-width="7">
+    <path d="M54 46 C46 56 38 58 37 68"/>
+    <path d="M74 46 C82 56 90 58 91 68"/>
+  </g>
+  <g fill="#2e3436">
+    <path d="M25 63 L49 63 L37 80 Z"/>
+    <path d="M79 63 L103 63 L91 80 Z"/>
+  </g>
+  <g stroke-width="6">
+    <ellipse cx="64" cy="34" rx="32" ry="17" fill="#729fcf" stroke="#204a87"/>
+    <ellipse cx="37" cy="94" rx="21" ry="16" fill="#8ae234" stroke="#4e9a06"/>
+    <rect x="71" y="79" width="40" height="30" fill="#fcaf3e" stroke="#ce5c00"/>
+  </g>
+</svg>

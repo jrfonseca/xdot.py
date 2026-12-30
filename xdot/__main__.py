@@ -23,6 +23,27 @@ import urllib.parse
 
 from .ui.window import DotWindow, Gdk, GLib, Gtk
 
+ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xdot.svg')
+
+
+def set_window_icon():
+    """Set the icon of the title bar and the taskbar on X11.
+
+    Wayland desktops use the icon of the installed desktop file instead."""
+    # Only after xdot.ui, which checks for PyGObject and loads Gtk
+    from gi.repository import GdkPixbuf
+
+    try:
+        icons = [
+            GdkPixbuf.Pixbuf.new_from_file_at_size(ICON, size, size)
+            for size in (16, 24, 32, 48, 64, 128)
+        ]
+    except GLib.Error as ex:
+        # Without librsvg, GdkPixbuf can't load SVG files
+        sys.stderr.write('warning: no window icon: %s\n' % ex.message)
+    else:
+        Gtk.Window.set_default_icon_list(icons)
+
 
 def on_url_clicked(widget, url, event, win):
     """Follow a link to a web page, or to another graph.
@@ -125,6 +146,7 @@ Shortcuts:
     # Keep WM_CLASS as "xdot", "xdot" (and the Wayland app id "xdot")
     GLib.set_prgname('xdot')
     Gdk.set_program_class('xdot')
+    set_window_icon()
 
     win = DotWindow(width=width, height=height)
     win.connect('delete-event', Gtk.main_quit)

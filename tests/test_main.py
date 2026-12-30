@@ -138,6 +138,20 @@ def test_hide_toolbar(run_main):
     assert not win.toolbar.get_visible()
 
 
+def test_window_icon(run_main):
+    win = run_main()
+    sizes = [icon.get_width() for icon in win.get_default_icon_list()]
+    assert sorted(sizes) == [16, 24, 32, 48, 64, 128]
+
+
+def test_window_icon_failure(run_main, monkeypatch, tmp_path, capsys):
+    import xdot.__main__
+
+    monkeypatch.setattr(xdot.__main__, 'ICON', str(tmp_path / 'missing.svg'))
+    run_main()
+    assert 'warning: no window icon' in capsys.readouterr().err
+
+
 #
 # Links
 #
@@ -292,14 +306,15 @@ def test_import_without_gi_warnings():
     code = (
         'import warnings, gi; '
         'warnings.simplefilter("error", gi.PyGIWarning); '
-        'import xdot.ui'
+        'import xdot.__main__; '
+        'xdot.__main__.set_window_icon()'
     )
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     subprocess.run([sys.executable, '-c', code], cwd=repo, check=True, timeout=60)
 
 
 def test_import_without_pygobject():
-    code = 'import sys; sys.modules["gi"] = None; import xdot.ui'
+    code = 'import sys; sys.modules["gi"] = None; import xdot.__main__'
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     result = subprocess.run(
         [sys.executable, '-c', code],

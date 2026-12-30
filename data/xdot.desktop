@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=xdot
+GenericName=Graph Viewer
+Comment=View Graphviz dot graphs
+Exec=xdot %f
+Icon=xdot
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=text/vnd.graphviz;
+Keywords=graphviz;dot;graph;
+StartupWMClass=xdot

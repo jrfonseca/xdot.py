@@ -44,6 +44,13 @@ xdot = "xdot.__main__:main"
 [tool.setuptools]
 packages = ["xdot", "xdot.dot", "xdot.ui"]
 
+[tool.setuptools.package-data]
+xdot = ["xdot.svg"]
+
+[tool.setuptools.data-files]
+"share/applications" = ["data/xdot.desktop"]
+"share/icons/hicolor/scalable/apps" = ["xdot/xdot.svg"]
+
 [tool.ruff]
 target-version = "py310"
 
