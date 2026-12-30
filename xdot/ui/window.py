@@ -401,7 +401,13 @@ class DotWidget(Gtk.DrawingArea):
         print_op.connect("begin_print", self.begin_print)
         print_op.connect("draw_page", self.draw_page)
 
-        res = print_op.run(Gtk.PrintOperationAction.PRINT_DIALOG, self.get_toplevel())
+        try:
+            res = print_op.run(
+                Gtk.PrintOperationAction.PRINT_DIALOG, self.get_toplevel()
+            )
+        except GLib.Error as ex:
+            self.error_dialog(ex.message)
+            return
         if res == Gtk.PrintOperationResult.APPLY:
             self.print_settings = print_op.get_print_settings()
             self.page_setup = print_op.get_default_page_setup()

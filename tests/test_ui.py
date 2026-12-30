@@ -1143,6 +1143,21 @@ def test_print_page_setup(win, monkeypatch):
     assert calls[1] == (True, page_setup)
 
 
+def test_print_error(win, monkeypatch, tmp_path):
+    run = Gtk.PrintOperation.run
+
+    def export(op, action, parent):
+        # Fail for real, but without the print dialog
+        op.set_export_filename(str(tmp_path / 'missing' / 'out.pdf'))
+        return run(op, Gtk.PrintOperationAction.EXPORT, parent)
+
+    monkeypatch.setattr(Gtk.PrintOperation, 'run', export)
+    key(win, Gdk.KEY_p)
+    assert len(win.errors) == 1
+    assert win.errors[0]
+    assert win.dotwidget.print_settings is None
+
+
 @pytest.mark.parametrize('width_factor, height_factor', [(0.5, 1), (1, 0.5)])
 def test_print_draws_page(win, width_factor, height_factor):
     w = win.dotwidget
