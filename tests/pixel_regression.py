@@ -41,6 +41,7 @@ import hashlib
 import html
 import json
 import multiprocessing
+import multiprocessing.pool
 import os
 import shutil
 import subprocess
@@ -54,6 +55,13 @@ DEFAULT_INPUTS = ['tests/*.dot', 'tests/*.gv', 'tests/graphs/*.gv']
 
 # Bump when the rendering below changes, to invalidate cached renders.
 RENDER_VERSION = 1
+
+# Seconds allowed for drawing one graph with Graphviz for the report.
+GRAPHVIZ_TIMEOUT = 120
+
+# Per-channel difference shown between xdot's and Graphviz's images.  Lower
+# values mark rounding differences too.
+GRAPHVIZ_THRESHOLD = 16
 
 
 def output_name(path):
@@ -235,6 +243,92 @@ def compare_images(base_path, head_path, threshold):
     return int(mask.sum()), mask, None
 
 
+def render_graphviz(job):
+    """Draw a graph with Graphviz itself, for the report only.
+
+    Returns None or an error message."""
+
+    path, out_path = job
+    # Graphviz pads bitmaps by default, but not xdot output.  The resolution
+    # is 96 dpi by default, like in render_one.
+    cmd = ['dot', '-Gpad=0', '-Tpng', '-o', out_path, path]
+    try:
+        # Input paths are relative to the repository root, see render_tree
+        proc = subprocess.run(
+            cmd,
+            cwd=REPO,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            timeout=GRAPHVIZ_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return str(exc)
+    # A non-zero status can still come with a usable image
+    if proc.returncode >= 0 and os.path.exists(out_path) and os.path.getsize(out_path):
+        return None
+    message = proc.stderr.decode(errors='replace').strip()
+    return message or 'no image, dot exited with status %d' % proc.returncode
+
+
+def over_white(pixels):
+    """Composite premultiplied pixels over white, as render_one does."""
+    import numpy
+
+    alpha = pixels[..., 3 if sys.byteorder == 'little' else 0]
+    out = pixels.astype(numpy.uint16) + (255 - alpha[..., None].astype(numpy.uint16))
+    return numpy.minimum(out, 255).astype(numpy.uint8)
+
+
+def graphviz_diff(head_path, graphviz_path, out_path):
+    """Write the diff between xdot's and Graphviz's images.
+
+    Returns None or the reason why there is no diff."""
+    import numpy
+
+    head = load_png(head_path)
+    graphviz = over_white(load_png(graphviz_path))
+    (hh, hw), (gh, gw) = head.shape[:2], graphviz.shape[:2]
+    # The sizes are rounded differently
+    if abs(hh - gh) > 2 or abs(hw - gw) > 2:
+        return 'size %ux%u, Graphviz %ux%u' % (hw, hh, gw, gh)
+    h, w = min(hh, gh), min(hw, gw)
+    head, graphviz = head[:h, :w], graphviz[:h, :w]
+    delta = numpy.abs(head.astype(numpy.int16) - graphviz.astype(numpy.int16))
+    save_png(out_path, diff_image(head, delta.max(axis=2) > GRAPHVIZ_THRESHOLD))
+    return None
+
+
+def add_graphviz_images(report, entries):
+    """Add Graphviz's images, and their diffs with head, to the report.
+
+    Returns {path: (image or None, error, diff or None, error)}."""
+    report = os.path.abspath(report)
+    paths = [entry[0] for entry in entries]
+    images = [
+        os.path.join('images', output_name(path)[: -len('.png')] + '.graphviz.png')
+        for path in paths
+    ]
+    jobs = [(path, os.path.join(report, image)) for path, image in zip(paths, images)]
+    # Threads are enough, the work happens in the dot processes
+    with multiprocessing.pool.ThreadPool() as pool:
+        errors = pool.map(render_graphviz, jobs, chunksize=1)
+    result = {}
+    for entry, image, error in zip(entries, images, errors):
+        path, head_image = entry[0], entry[3]
+        if error:
+            result[path] = (None, error, None, 'no Graphviz image')
+            continue
+        diff = image[: -len('.png')] + '-diff.png'
+        reason = graphviz_diff(
+            os.path.join(report, head_image),
+            os.path.join(report, image),
+            os.path.join(report, diff),
+        )
+        result[path] = (image, None, None if reason else diff, reason)
+    return result
+
+
 def load_manifest(directory):
     with open(os.path.join(directory, 'manifest.json')) as fp:
         return json.load(fp)
@@ -291,7 +385,8 @@ def cmd_compare(args):
         else:
             identical += 1
 
-    write_html(report, base, head, changed, added, notes, identical, args)
+    graphviz = add_graphviz_images(report, changed + added)
+    write_html(report, base, head, changed, added, graphviz, notes, identical, args)
 
     for path, reason, _, _, _ in changed:
         sys.stdout.write('CHANGED  %s: %s\n' % (path, reason))
@@ -310,7 +405,7 @@ def cmd_compare(args):
     return 1 if changed else 0
 
 
-def write_html(report, base, head, changed, added, notes, identical, args):
+def write_html(report, base, head, changed, added, graphviz, notes, identical, args):
     e = html.escape
 
     def side(manifest):
@@ -320,25 +415,30 @@ def write_html(report, base, head, changed, added, notes, identical, args):
             e(manifest['dot']),
         )
 
+    def image(src):
+        return '<a href="%s"><img src="%s"></a>' % (e(src), e(src))
+
     def table(entries):
         if not entries:
             return '<p>None.</p>'
         rows = []
         for path, reason, rb, rh, rd in entries:
-            diff = (
-                '<a href="%s"><img src="%s"></a>' % (e(rd), e(rd))
-                if rd
-                else '(no diff)'
+            rg, error, rgd, no_diff = graphviz[path]
+            cells = (
+                image(rd) if rd else '(no diff)',
+                image(rb),
+                image(rh),
+                image(rg) if rg else '(failed: %s)' % e(error),
+                image(rgd) if rgd else '(no diff: %s)' % e(no_diff),
             )
             rows.append(
-                '<tr><th colspan="3">%s &mdash; %s</th></tr>\n'
-                '<tr><td><a href="%s"><img src="%s"></a></td>'
-                '<td><a href="%s"><img src="%s"></a></td><td>%s</td></tr>\n'
-                % (e(path), e(reason), e(rb), e(rb), e(rh), e(rh), diff)
+                '<tr><th colspan="5">%s &mdash; %s</th></tr>\n<tr>%s</tr>\n'
+                % (e(path), e(reason), ''.join('<td>%s</td>' % c for c in cells))
             )
         return (
-            '<table>\n<tr><th>Base</th><th>Head</th><th>Diff</th></tr>\n%s</table>'
-            % ''.join(rows)
+            '<table>\n<tr><th>Base diff</th><th>Base</th><th>Head</th>'
+            '<th>Graphviz</th><th>Graphviz diff</th></tr>\n'
+            '%s</table>' % ''.join(rows)
         )
 
     note_items = ''.join(
@@ -353,7 +453,7 @@ def write_html(report, base, head, changed, added, notes, identical, args):
 body { font-family: sans-serif; margin: 1em; }
 table { border-collapse: collapse; }
 td, th { border: 1px solid #ccc; padding: 4px; vertical-align: top; text-align: left; }
-td img { max-width: 30vw; max-height: 60vh; }
+td img { max-width: 18vw; max-height: 60vh; }
 </style></head><body>
 <h1>xdot rendering comparison</h1>
 <table>
@@ -362,6 +462,10 @@ td img { max-width: 30vw; max-height: 60vh; }
 <tr><th>Tolerance</th><td>channel delta &gt; %u, more than %u pixels</td></tr>
 <tr><th>Result</th><td>%u identical, %u changed, %u new and different, %u notes</td></tr>
 </table>
+<p>Base diff compares Base and Head.  Graphviz is what <code>dot -Tpng</code>
+draws, and Graphviz diff compares Head with it (channel delta &gt; %u).  Both are
+for reference only: text is drawn differently, so small differences are
+expected.</p>
 <h2>Changed</h2>
 %s
 <h2>New graphs that render differently</h2>
@@ -379,6 +483,7 @@ td img { max-width: 30vw; max-height: 60vh; }
                 len(changed),
                 len(added),
                 len(notes),
+                GRAPHVIZ_THRESHOLD,
                 table(changed),
                 table(added),
                 note_items or '<li>None.</li>',
