@@ -401,7 +401,19 @@ class DotWidget(Gtk.DrawingArea):
     def draw_page(self, operation, context, page_nr):
         cr = context.get_cairo_context()
         rect = self.get_allocation()
+        width, height = context.get_width(), context.get_height()
+        scale = min(width / rect.width, height / rect.height)
+
+        # Fit the visible part of the graph, keeping the current pan and zoom.
+        cr.save()
+        cr.translate(
+            (width - rect.width * scale) / 2, (height - rect.height * scale) / 2
+        )
+        cr.scale(scale, scale)
+        cr.rectangle(0, 0, rect.width, rect.height)
+        cr.clip()
         self._draw_graph(cr, rect)
+        cr.restore()
 
     def get_drag_action(self, event):
         state = event.state
