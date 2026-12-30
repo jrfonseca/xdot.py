@@ -386,12 +386,17 @@ class DotWidget(Gtk.DrawingArea):
         return False
 
     print_settings = None
+    page_setup = None
 
     def on_print(self, action=None):
         print_op = Gtk.PrintOperation()
+        # Let the print dialog change the paper size and orientation
+        print_op.set_embed_page_setup(True)
 
         if self.print_settings is not None:
             print_op.set_print_settings(self.print_settings)
+        if self.page_setup is not None:
+            print_op.set_default_page_setup(self.page_setup)
 
         print_op.connect("begin_print", self.begin_print)
         print_op.connect("draw_page", self.draw_page)
@@ -399,6 +404,7 @@ class DotWidget(Gtk.DrawingArea):
         res = print_op.run(Gtk.PrintOperationAction.PRINT_DIALOG, self.get_toplevel())
         if res == Gtk.PrintOperationResult.APPLY:
             self.print_settings = print_op.get_print_settings()
+            self.page_setup = print_op.get_default_page_setup()
 
     def begin_print(self, operation, context):
         operation.set_n_pages(1)

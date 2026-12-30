@@ -1120,6 +1120,29 @@ def test_print(win, monkeypatch):
     assert calls[1][2] is settings
 
 
+def test_print_page_setup(win, monkeypatch):
+    w = win.dotwidget
+    calls = []
+
+    def run(op, action, parent):
+        calls.append((op.get_embed_page_setup(), op.get_default_page_setup()))
+        # What the print dialog would do
+        page_setup = Gtk.PageSetup()
+        page_setup.set_orientation(Gtk.PageOrientation.LANDSCAPE)
+        op.set_default_page_setup(page_setup)
+        return Gtk.PrintOperationResult.APPLY
+
+    monkeypatch.setattr(Gtk.PrintOperation, 'run', run)
+    key(win, Gdk.KEY_p)
+    # Without an embedded page setup the dialog can't change the orientation
+    assert calls == [(True, None)]
+    page_setup = w.page_setup
+    assert page_setup.get_orientation() == Gtk.PageOrientation.LANDSCAPE
+    # The page setup is reused next time
+    key(win, Gdk.KEY_p)
+    assert calls[1] == (True, page_setup)
+
+
 @pytest.mark.parametrize('width_factor, height_factor', [(0.5, 1), (1, 0.5)])
 def test_print_draws_page(win, width_factor, height_factor):
     w = win.dotwidget
