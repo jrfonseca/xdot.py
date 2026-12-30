@@ -1,0 +1,7 @@
+// The edges a -> d and b -> c cross.  Whichever is highlighted must be drawn
+// on top of the other (see test_highlighted_edges_on_top).
+digraph {
+  edge [penwidth=4]
+  a -> {c d}
+  b -> {c d}
+}

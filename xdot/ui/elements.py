@@ -783,12 +783,16 @@ class Graph(Shape):
                 node._draw(cr, highlight=(node in highlight_nodes), bounding=bounding)
 
     def _draw_edges(self, cr, bounding, highlight_items):
+        highlighted_edges = []
         for edge in self.edges:
             if bounding is None or edge._intersects(bounding):
-                should_highlight = any(
-                    e in highlight_items for e in (edge, edge.src, edge.dst)
-                )
-                edge._draw(cr, highlight=should_highlight, bounding=bounding)
+                if any(e in highlight_items for e in (edge, edge.src, edge.dst)):
+                    highlighted_edges.append(edge)
+                else:
+                    edge._draw(cr, highlight=False, bounding=bounding)
+        # Draw these last, so that other edges don't cover them
+        for edge in highlighted_edges:
+            edge._draw(cr, highlight=True, bounding=bounding)
 
     def draw(self, cr, highlight_items=None, bounding=None):
         if bounding is not None:

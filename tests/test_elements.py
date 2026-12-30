@@ -18,6 +18,7 @@ and clipping decisions, and hit-testing, checked on graphs laid out by
 Graphviz and drawn onto an off-screen Cairo surface."""
 
 import sys
+from pathlib import Path
 
 import cairo
 import pytest
@@ -106,6 +107,17 @@ def test_highlight_node_highlights_its_edges(graph, cr, draws):
     g.draw(cr, highlight_items={node(g, 'a')})
     highlighted = {element for element, highlight, _ in draws if highlight}
     assert highlighted == {edge, node(g, 'a')}
+
+
+@pytest.mark.parametrize('highlight', [0, 1, 2, 3])
+def test_highlighted_edges_on_top(graph, cr, draws, highlight):
+    g = graph(Path(__file__).with_name('issue_79.dot').read_bytes())
+    others = list(g.edges)
+    edge = others.pop(highlight)
+    g.draw(cr, highlight_items=[edge])
+    drawn = [element for element, _, _ in draws if isinstance(element, elements.Edge)]
+    # The other edges stay in order
+    assert drawn == [*others, edge]
 
 
 def test_bounding_dropped_when_graph_fully_visible(graph, cr, draws):
