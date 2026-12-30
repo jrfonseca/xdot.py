@@ -23,7 +23,8 @@ Features
  * Since it doesn't use bitmaps it is fast and has a small memory footprint.
  * Arbitrary zoom.
  * Keyboard/mouse navigation.
- * Supports events on the nodes with URLs.
+ * Supports events on the nodes and edges with URLs.
+ * Follows links (`URL` attributes) to web pages, and to other `.dot` and `.gv` files.
  * Animated jumping between nodes.
  * Highlights node/edge under mouse.
 
@@ -127,6 +128,7 @@ You can also pass the following options:
       Shift-drag                zooms an area
       Click (on edge)           focus edge's source node
       Ctrl-click (on edge)      focus edge's *destination* node
+      Click (on link)           open web page or dot file
 
 If `-` is given as input file then _xdot.py_ will read the dot graph from the standard input.
 

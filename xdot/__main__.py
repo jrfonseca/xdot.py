@@ -17,9 +17,38 @@
 #
 
 import argparse
+import os.path
 import sys
+import urllib.parse
 
 from .ui.window import DotWindow, Gdk, GLib, Gtk
+
+
+def on_url_clicked(widget, url, event, win):
+    """Follow a link to a web page, or to another graph.
+
+    Anything else is ignored, because the graph may come from an untrusted
+    source."""
+    try:
+        link = urllib.parse.urlsplit(url)
+    except ValueError as ex:
+        win.error_dialog('%s: %s' % (url, ex))
+        return
+
+    if link.scheme in ('http', 'https'):
+        try:
+            Gtk.show_uri_on_window(win, link.geturl(), event.time)
+        except GLib.Error as ex:
+            win.error_dialog(ex.message)
+    elif not link.scheme and not link.netloc:
+        path = urllib.parse.unquote(link.path)
+        # On Windows, opening \\host\share would send credentials to the host
+        if os.path.splitdrive(path)[0]:
+            return
+        if path.lower().endswith(('.dot', '.gv')):
+            # Relative to the current directory for standard input
+            base = os.path.dirname(widget.openfilename or '')
+            win.open_file(os.path.join(base, path))
 
 
 def main():
@@ -46,6 +75,7 @@ Shortcuts:
   Shift-drag                zooms an area
   Click (on edge)           focus edge's source node
   Ctrl-click (on edge)      focus edge's *destination* node
+  Click (on link)           open web page or dot file
 ''',
     )
     parser.add_argument(
@@ -98,6 +128,7 @@ Shortcuts:
 
     win = DotWindow(width=width, height=height)
     win.connect('delete-event', Gtk.main_quit)
+    win.dotwidget.connect('clicked', on_url_clicked, win)
     win.set_filter(options.filter)
     if inputfile and len(inputfile) >= 1:
         if inputfile == '-':

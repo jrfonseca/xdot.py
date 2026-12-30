@@ -28,7 +28,7 @@ import sys
 
 import pytest
 
-from tests.gtkutil import pump
+from tests.gtkutil import click, graph_to_window, pump
 
 GRAPH = b'digraph { a -> b }'
 
@@ -136,6 +136,153 @@ def test_bad_arguments(run_main, args, capsys):
 def test_hide_toolbar(run_main):
     win = run_main('--hide-toolbar')
     assert not win.toolbar.get_visible()
+
+
+#
+# Links
+#
+
+
+@pytest.fixture
+def opened_uris(monkeypatch):
+    from xdot.ui.window import Gtk
+
+    uris = []
+    monkeypatch.setattr(
+        Gtk, 'show_uri_on_window', lambda window, uri, timestamp: uris.append(uri)
+    )
+    return uris
+
+
+@pytest.fixture
+def click_link(run_main, opened_uris, tmp_path):
+    """Open a graph that has a node with the given URL, and click the node."""
+
+    def click_url(url):
+        path = tmp_path / 'links.dot'
+        path.write_text('digraph { a [URL="%s"] }' % url, encoding='utf-8')
+        win = run_main(str(path))
+        click_node(win)
+        return win
+
+    return click_url
+
+
+def click_node(win):
+    w = win.dotwidget
+    pump(lambda: w.get_window() is not None and w.get_window().is_viewable())
+    pump()
+    (node,) = w.graph.nodes
+    click(w, *graph_to_window(w, node.x, node.y))
+
+
+@pytest.mark.parametrize(
+    'url', ['http://example.com/a?b=c#d', 'https://example.com/', 'HTTPS://example.com']
+)
+def test_web_link(click_link, opened_uris, url):
+    win = click_link(url)
+    assert [uri.lower() for uri in opened_uris] == [url.lower()]
+    assert win.errors == []
+    assert win.get_title() == 'links.dot - Dot Viewer'
+
+
+def test_web_link_failure(click_link, monkeypatch):
+    from xdot.ui.window import GLib, Gtk
+
+    def fail(window, uri, timestamp):
+        raise GLib.Error('no browser')
+
+    monkeypatch.setattr(Gtk, 'show_uri_on_window', fail)
+    win = click_link('http://example.com/')
+    assert win.errors == ['no browser']
+
+
+@pytest.mark.parametrize(
+    'url, name',
+    [
+        ('sub/other.dot', 'sub/other.dot'),
+        ('./other.gv', 'other.gv'),
+        ('OTHER.DOT', 'OTHER.DOT'),
+        ('with space.dot', 'with space.dot'),
+        ('with%20space.dot#node', 'with space.dot'),
+    ],
+)
+def test_graph_link(click_link, opened_uris, tmp_path, url, name):
+    # The working directory is not tmp_path, so the link must be resolved
+    # relative to the graph that has it
+    path = tmp_path / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(GRAPH)
+    win = click_link(url)
+    assert win.errors == []
+    assert win.get_title() == path.name + ' - Dot Viewer'
+    assert os.path.samefile(win.dotwidget.openfilename, path)
+    assert len(win.dotwidget.graph.nodes) == 2
+    assert opened_uris == []
+
+
+def test_graph_link_absolute(click_link, tmp_path):
+    path = tmp_path / 'other.dot'
+    path.write_bytes(GRAPH)
+    win = click_link(path)
+    assert win.dotwidget.openfilename == str(path)
+
+
+def test_graph_link_from_stdin(run_main, monkeypatch, tmp_path):
+    (tmp_path / 'other.dot').write_bytes(GRAPH)
+    monkeypatch.chdir(tmp_path)
+    stdin = io.TextIOWrapper(io.BytesIO(b'digraph { a [URL="other.dot"] }'))
+    monkeypatch.setattr(sys, 'stdin', stdin)
+    win = run_main('-')
+    click_node(win)
+    assert win.dotwidget.openfilename == 'other.dot'
+
+
+def test_graph_link_missing(click_link):
+    win = click_link('missing.dot')
+    assert len(win.errors) == 1
+    assert 'missing.dot' in win.errors[0]
+    assert win.get_title() == 'links.dot - Dot Viewer'
+
+
+def test_graph_link_broken(click_link, tmp_path):
+    path = tmp_path / 'other.dot'
+    path.write_bytes(b'digraph { a -> }')
+    win = click_link('other.dot')
+    assert len(win.errors) == 1
+    assert 'syntax error' in win.errors[0]
+    # The link still works after fixing the file
+    path.write_bytes(GRAPH)
+    click_node(win)
+    assert len(win.errors) == 1
+    assert win.dotwidget.openfilename == str(path)
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        '',
+        '#a',
+        'other.txt',
+        'file:///other.dot',
+        'ftp://example.com/other.dot',
+        'javascript:alert(1)',
+        'mailto:a@example.com',
+        '//example.com/other.dot',
+    ],
+)
+def test_ignored_link(click_link, opened_uris, url):
+    win = click_link(url)
+    assert opened_uris == []
+    assert win.errors == []
+    assert win.get_title() == 'links.dot - Dot Viewer'
+
+
+def test_malformed_link(click_link, opened_uris):
+    win = click_link('http://[example.com/')
+    assert opened_uris == []
+    assert len(win.errors) == 1
+    assert 'http://[example.com/' in win.errors[0]
 
 
 def test_import_without_gi_warnings():
