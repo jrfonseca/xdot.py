@@ -154,8 +154,8 @@ def gtk_checks(monkeypatch):
 def make_window():
     """Factory that opens a DotWindow showing `dotcode`.
 
-    Messages that would go to the error dialog are collected in
-    `window.errors` instead."""
+    Messages that would go to the error bar are collected in `window.errors`
+    instead."""
 
     from tests.gtkutil import pump
     from xdot.ui import DotWidget, DotWindow
@@ -169,7 +169,6 @@ def make_window():
         window = DotWindow(widget, width=width, height=height)
         windows.append(window)
         window.errors = []
-        # DotWindow.error_dialog runs a modal dialog
         window.error_dialog = window.errors.append
         window.set_dotcode(dotcode)
         window.show_all()

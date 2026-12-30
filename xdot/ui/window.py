@@ -29,7 +29,7 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 
-from gi.repository import Gdk, Gio, GLib, GObject, Gtk
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from ..dot.lexer import ParseError
 from . import actions, animation
@@ -51,6 +51,8 @@ class DotWidget(Gtk.DrawingArea):
         'clicked': (GObject.SignalFlags.RUN_LAST, None, (str, object)),
         'error': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'history': (GObject.SignalFlags.RUN_LAST, None, (bool, bool)),
+        # Emitted before loading or reloading dot code
+        'loading': (GObject.SignalFlags.RUN_LAST, None, ()),
     }
 
     filter = 'dot'
@@ -148,6 +150,7 @@ class DotWidget(Gtk.DrawingArea):
     def _set_dotcode(self, dotcode, filename=None, center=True):
         # By default DOT language is UTF-8, but it accepts other encodings
         assert isinstance(dotcode, bytes)
+        self.emit('loading')
         xdotcode = self.run_filter(dotcode)
 
         if xdotcode is None:
@@ -617,6 +620,27 @@ class DotWidget(Gtk.DrawingArea):
         return self.graph.get_jump(x, y, self.hit_radius, to_dst)
 
 
+class ErrorScroller(Gtk.ScrolledWindow):
+    """Fits the height of a label that wraps, and scrolls beyond a maximum.
+
+    Gtk.ScrolledWindow ignores the lines added by wrapping."""
+
+    MAX_HEIGHT = 120
+
+    def __init__(self, label):
+        Gtk.ScrolledWindow.__init__(self, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.label = label
+        self.add(label)
+
+    def do_get_request_mode(self):
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def do_get_preferred_height_for_width(self, width):
+        _minimum, natural = self.label.get_preferred_height_for_width(width)
+        height = min(natural, self.MAX_HEIGHT)
+        return height, height
+
+
 class DotWindow(Gtk.Window):
     base_title = 'Dot Viewer'
 
@@ -635,6 +659,9 @@ class DotWindow(Gtk.Window):
         self.dotwidget = widget or DotWidget()
         self.dotwidget.connect("error", lambda e, m: self.error_dialog(m))
         self.dotwidget.connect("history", self.on_history)
+        # Not when loading succeeds, because the filter may fail and still
+        # output a graph
+        self.dotwidget.connect("loading", lambda w: self._hide_error())
 
         # Actions, activated by the toolbar buttons as "win.<name>"
         self.actiongroup = Gio.SimpleActionGroup()
@@ -716,8 +743,11 @@ class DotWindow(Gtk.Window):
             'zoom-100', 'zoom-original', '_Normal Size', 'Reset zoom level'
         )
 
+        self._create_error_bar()
+
         vbox.pack_start(toolbar, False, False, 0)
         vbox.pack_start(self.dotwidget, True, True, 0)
+        vbox.pack_start(self.error_bar, False, False, 0)
 
         self.last_open_dir = "."
 
@@ -727,6 +757,31 @@ class DotWindow(Gtk.Window):
         self.textentry.connect("activate", self.textentry_activate, self.textentry)
         self.textentry.connect("changed", self.textentry_changed, self.textentry)
         self.show_all()
+
+    MAX_ERROR_LENGTH = 2000
+
+    def _create_error_bar(self):
+        self.error_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        # Break long file names too, or they would widen the window
+        self.error_label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        scroller = ErrorScroller(self.error_label)
+        scroller.show_all()
+
+        self.error_bar = Gtk.InfoBar(
+            message_type=Gtk.MessageType.ERROR, show_close_button=True
+        )
+        self.error_bar.get_content_area().pack_start(scroller, True, True, 0)
+        self.error_bar.connect('response', lambda bar, response: self._hide_error())
+        # Stay hidden until there is an error, even after show_all()
+        self.error_bar.set_no_show_all(True)
+
+    def _hide_error(self):
+        focus = self.get_focus()
+        had_focus = focus is not None and focus.is_ancestor(self.error_bar)
+        self.error_bar.hide()
+        if had_focus:
+            # Otherwise nothing has the focus, and the shortcuts stop working
+            self.set_focus(self.dotwidget)
 
     def _add_action(self, name, handler, enabled=True):
         action = Gio.SimpleAction.new(name, None)
@@ -809,6 +864,7 @@ class DotWindow(Gtk.Window):
             self.dotwidget.zoom_to_fit()
 
     def set_xdotcode(self, xdotcode, filename=None):
+        self._hide_error()
         if self.dotwidget.set_xdotcode(xdotcode):
             self.update_title(filename)
             self.dotwidget.zoom_to_fit()
@@ -926,15 +982,17 @@ class DotWindow(Gtk.Window):
         self.dotwidget.reload()
 
     def error_dialog(self, message):
-        dlg = Gtk.MessageDialog(
-            transient_for=self,
-            message_type=Gtk.MessageType.ERROR,
-            text=message,
-            buttons=Gtk.ButtonsType.OK,
-        )
-        dlg.set_title(self.base_title)
-        dlg.run()
-        dlg.destroy()
+        """Show an error message, without waiting for the user.
+
+        It stays until it is closed, or until another graph is loaded.
+        Override this method in a subclass to report errors differently."""
+        # Wrapping thousands of lines takes seconds.  The filter's messages
+        # are also written to stderr, in full.
+        half = self.MAX_ERROR_LENGTH // 2
+        if len(message) > 2 * half:
+            message = message[:half] + '\n…\n' + message[-half:]
+        self.error_label.set_text(message)
+        self.error_bar.show()
 
     def on_find_next(self, action):
         self.find_index += 1

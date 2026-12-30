@@ -917,6 +917,143 @@ def test_failing_filter(win, tmp_path, script, message):
     assert win.errors == [message.replace('%s', str(path))]
 
 
+@pytest.fixture
+def error_win(file_win):
+    # Use the real error_dialog
+    del file_win.error_dialog
+    return file_win
+
+
+def error_close_button(win):
+    internal = []
+    win.error_bar.forall(internal.append)
+    while internal:
+        widget = internal.pop()
+        if isinstance(widget, Gtk.Button):
+            return widget
+        if isinstance(widget, Gtk.Container):
+            widget.forall(internal.append)
+    raise AssertionError('no close button')
+
+
+def test_error_bar_follows_auto_reload(error_win):
+    win = error_win
+    w = win.dotwidget
+    assert not win.error_bar.get_visible()
+    rewrite(win.path, b'digraph { a -> }')
+    w.update()
+    w.update()
+    pump()
+    assert win.error_bar.get_mapped()
+    assert win.error_label.get_mapped()
+    assert 'syntax error' in win.error_label.get_text()
+    assert len(w.graph.nodes) == 2
+    # Fixing the file is enough
+    rewrite(win.path, THREE)
+    w.update()
+    w.update()
+    pump()
+    assert not win.error_bar.get_visible()
+    assert len(w.graph.nodes) == 3
+
+
+def test_error_bar_close(error_win):
+    win = error_win
+    win.error_dialog('oops')
+    pump()
+    assert win.error_bar.get_mapped()
+    # Showing an error doesn't take the focus
+    assert win.get_focus() is win.dotwidget
+    close = error_close_button(win)
+    close.grab_focus()
+    close.clicked()
+    pump()
+    assert not win.error_bar.get_visible()
+    # The keyboard shortcuts still work
+    assert win.get_focus() is win.dotwidget
+
+
+def test_error_bar_keeps_typing_focus(error_win):
+    win = error_win
+    win.set_focus(win.textentry)
+    win.error_dialog('oops')
+    win.dotwidget.reload()
+    pump()
+    assert not win.error_bar.get_visible()
+    assert win.get_focus() is win.textentry
+
+
+def show_error(win, message):
+    """Show an error, wait until it's laid out, and return the scroll range."""
+    win.error_dialog(message)
+    scroller = win.error_label.get_ancestor(Gtk.ScrolledWindow)
+    adjustment = scroller.get_vadjustment()
+    pump(lambda: adjustment.get_page_size() > 1)
+    return adjustment
+
+
+def test_error_bar_at_the_bottom(error_win):
+    win = error_win
+    show_error(win, 'oops')
+    bar = win.error_bar.get_allocation()
+    graph = win.dotwidget.get_allocation()
+    assert bar.y >= graph.y + graph.height
+
+
+@pytest.mark.parametrize(
+    'message', ['oops', 'long_directory_name/' * 12], ids=['short', 'wrapped']
+)
+def test_error_bar_fits_message(error_win, message):
+    adjustment = show_error(error_win, message)
+    # The label is as high as its wrapped text, and visible without scrolling
+    label = error_win.error_label
+    _, height = label.get_preferred_height_for_width(label.get_allocated_width())
+    assert adjustment.get_upper() >= height
+    assert adjustment.get_page_size() == adjustment.get_upper()
+
+
+@pytest.mark.parametrize(
+    'message', ['word ' * 1000, 'error\n' * 1000], ids=['wrapped', 'lines']
+)
+def test_error_bar_long_message(error_win, message):
+    win = error_win
+    size = win.get_size()
+    adjustment = show_error(win, message)
+    # It scrolls, instead of growing the window or hiding the graph
+    assert adjustment.get_upper() > adjustment.get_page_size()
+    assert win.get_size() == size
+    assert win.error_bar.get_allocated_height() < size.height / 2
+
+
+def test_error_bar_shortens_message(error_win):
+    win = error_win
+    win.error_dialog('first\n' + 'warning\n' * 10000 + 'last')
+    text = win.error_label.get_text()
+    assert text.startswith('first\nwarning\n')
+    assert '\n…\n' in text
+    assert text.endswith('warning\nlast')
+    assert len(text) < 2100
+
+
+def test_error_bar_with_partial_output(error_win, tmp_path):
+    # The filter can fail and still output a graph: show both
+    win = error_win
+    path = tmp_path / 'filter'
+    path.write_text(
+        '#!/bin/sh\n[ "$1" = -V ] && exec dot -V\ndot "$@"\necho oops >&2\nexit 1\n'
+    )
+    path.chmod(0o755)
+    win.set_filter(str(path))
+    win.set_dotcode(THREE)
+    assert len(win.dotwidget.graph.nodes) == 3
+    assert win.error_label.get_text() == 'oops'
+    assert win.error_bar.get_visible()
+    # Loading xdot directly also hides the previous error
+    xdotcode = subprocess.check_output(['dot', '-Txdot'], input=SIMPLE)
+    win.set_xdotcode(xdotcode)
+    assert not win.error_bar.get_visible()
+
+
 def test_missing_filter(file_win):
     win = file_win
     w = win.dotwidget
