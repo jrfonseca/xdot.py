@@ -168,6 +168,16 @@ def test_label_backslashes(graph):
     assert texts.count('second line') == 6
 
 
+def test_tooltip_newlines(graph):
+    with open('tests/pull_128.dot', 'rb') as fp:
+        g = graph(fp.read())
+    # Like in Graphviz's SVG output, only \n, \l and \r are line breaks
+    assert node(g, 'Src').tooltip == 'S×o"u\nrtce'
+    assert node(g, 'Dst').tooltip == 'Destination'
+    (edge,) = g.edges
+    assert edge.tooltip == 'To×ol\ntip'
+
+
 def test_get_size(graph):
     g = graph(b'digraph { a }')
     assert g.get_size() == (g.width, g.height)
