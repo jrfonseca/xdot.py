@@ -164,7 +164,7 @@ class DotWidget(Gtk.DrawingArea):
             return True
 
     def set_dotcode(self, dotcode, filename=None, center=True):
-        self.openfilename = None
+        # On failure the previous graph stays, and so does its file name
         if self._set_dotcode(dotcode, filename, center=center):
             if filename is None:
                 self.last_mtime = None

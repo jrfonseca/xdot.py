@@ -848,6 +848,20 @@ def test_open_missing_file(file_win, tmp_path):
     assert len(win.dotwidget.graph.nodes) == 2
 
 
+def test_open_broken_file(file_win, tmp_path):
+    win = file_win
+    broken = tmp_path / 'broken.dot'
+    broken.write_bytes(b'digraph { a -> }')
+    win.open_file(str(broken))
+    assert len(win.errors) == 1
+    # The previous graph stays, and can still be reloaded
+    assert win.get_title() == 'g.dot - Dot Viewer'
+    assert win.dotwidget.openfilename == str(win.path)
+    rewrite(win.path, THREE)
+    win.dotwidget.reload()
+    assert len(win.dotwidget.graph.nodes) == 3
+
+
 def _reload_key(win):
     key(win, Gdk.KEY_r)
 
