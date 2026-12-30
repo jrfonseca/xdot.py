@@ -92,7 +92,7 @@ Trade-offs:
 ### Cross-cutting points
 
 - **Graphviz version.** Storing pre-laid-out `.xdot` inputs, loaded with `set_xdotcode` like `tests/graphs/Times.gv.xdot`, would take Graphviz out of the test entirely. That matters for any approach that compares against stored references. It doesn't matter for base vs head, where both sides use the same `dot`.
-- **What the inputs test.** Most of the 195 graphs in `tests/graphs/` are Graphviz demo graphs. They are valuable for crash and warning checks, but they say little about xdot's own drawing code. The `issue_*`/`pull_*` regressions are the most valuable inputs for pixel checks.
+- **What the inputs test.** Most of the graphs in `tests/graphs/` are Graphviz demo graphs. They are valuable for crash and warning checks, but they say little about xdot's own drawing code. The `issue_*`/`pull_*` regressions are the most valuable inputs for pixel checks.
 
 ## Future work
 

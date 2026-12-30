@@ -39,7 +39,7 @@ Checks: `pre-commit run --all-files` (or `uvx pre-commit run --all-files`) runs 
 
 It is parametrized over `tests/*.dot` and `tests/graphs/*.gv`, or over the paths given with `--graphs`. For each graph it opens a `DotWindow`, waits for one on-screen draw, writes `<name>.png` next to the input, and exercises the tooltip path for every node and edge. A graph also fails if the Graphviz filter or the parser reports an error. Parallelism comes from pytest-xdist.
 
-The `tests/*.png` files are not tracked (`tests/.gitignore`). Rendering changes are caught by `tests/pixel_regression.py` instead (see below). Regression inputs are named after the GitHub issue or PR they reproduce (`issue_NN.dot`, `pull_NNN.dot`).
+The `tests/*.png` files are not tracked (`tests/.gitignore`). Rendering changes are caught by `tests/pixel_regression.py` instead (see below). `tests/graphs/` is copied from Graphviz: don't edit it by hand, use `tests/update_graphs.py GRAPHVIZ_DIR`, which also holds the list of skipped graphs. Regression inputs are named after the GitHub issue or PR they reproduce (`issue_NN.dot`, `pull_NNN.dot`).
 
 ### How tests/test_ui.py works
 

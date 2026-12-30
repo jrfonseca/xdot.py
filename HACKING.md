@@ -37,6 +37,16 @@ To skip the reformatting commits in `git blame`:
 
     git config blame.ignoreRevsFile .git-blame-ignore-revs
 
+# Updating the Graphviz test graphs
+
+`tests/graphs/` comes from Graphviz.  To update it from a Graphviz source tree:
+
+    tests/update_graphs.py ../graphviz
+
+It skips graphs that don't suit xdot (see `SKIP` in the script).  Run the tests
+on all releases afterwards (`./docker-test.sh -r 22.04` etc.), as some graphs
+crash older versions of `dot`.
+
 # Rendering regressions
 
 Compare the rendering of the test graphs between a reference commit and your
