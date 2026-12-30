@@ -29,11 +29,11 @@ job="ubuntu-$(echo "$release" | tr . _)"
 packages=$(awk -v job="  $job:" '
     $0 == job { injob = 1; next }
     injob && /^  [^ ]/ { exit }
-    injob && /apt-get install/ { sub(/.*--no-install-recommends /, ""); print; exit }
+    injob && /apt-install\.sh / { sub(/.*apt-install\.sh /, ""); print; exit }
 ' .github/workflows/build.yml)
 if [ -z "$packages" ]
 then
-    echo "error: no apt-get install step for job $job in .github/workflows/build.yml" >&2
+    echo "error: no apt-install step for job $job in .github/workflows/build.yml" >&2
     exit 1
 fi
 
