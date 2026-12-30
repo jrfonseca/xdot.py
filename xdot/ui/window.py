@@ -326,22 +326,30 @@ class DotWidget(Gtk.DrawingArea):
         self.zoom_image(1.0)
 
     POS_INCREMENT = 100
+    # Fraction of the window that Shift+arrow scrolls by
+    PAGE_INCREMENT = 0.9
 
     def on_key_press_event(self, widget, event):
+        dx = dy = self.POS_INCREMENT / self.zoom_ratio
+        modifiers = Gtk.accelerator_get_default_mod_mask()
+        if event.state & modifiers == Gdk.ModifierType.SHIFT_MASK:
+            rect = self.get_allocation()
+            dx = self.PAGE_INCREMENT * rect.width / self.zoom_ratio
+            dy = self.PAGE_INCREMENT * rect.height / self.zoom_ratio
         if event.keyval == Gdk.KEY_Left:
-            self.x -= self.POS_INCREMENT / self.zoom_ratio
+            self.x -= dx
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Right:
-            self.x += self.POS_INCREMENT / self.zoom_ratio
+            self.x += dx
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Up:
-            self.y -= self.POS_INCREMENT / self.zoom_ratio
+            self.y -= dy
             self.queue_draw()
             return True
         if event.keyval == Gdk.KEY_Down:
-            self.y += self.POS_INCREMENT / self.zoom_ratio
+            self.y += dy
             self.queue_draw()
             return True
         if event.keyval in (

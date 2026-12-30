@@ -31,6 +31,7 @@ def main():
         epilog='''
 Shortcuts:
   Up, Down, Left, Right     scroll
+  Shift-arrow               scroll by almost a whole window
   PageUp, +, =              zoom in
   PageDown, -               zoom out
   R                         reload dot file

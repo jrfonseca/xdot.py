@@ -539,6 +539,24 @@ def test_arrows_pan(win):
         assert (w.x, w.y) == approx(expected), Gdk.keyval_name(keyval)
 
 
+def test_shift_arrow_keys(win):
+    w = win.dotwidget
+    set_view(w, 0.0, 0.0, 2.0)
+    rect = w.get_allocation()
+    assert rect.width != rect.height
+    dx = DotWidget.PAGE_INCREMENT * rect.width / 2.0
+    dy = DotWidget.PAGE_INCREMENT * rect.height / 2.0
+    # Each key press starts from where the previous one left off
+    for keyval, expected in (
+        (Gdk.KEY_Left, (-dx, 0.0)),
+        (Gdk.KEY_Right, (0.0, 0.0)),
+        (Gdk.KEY_Up, (0.0, -dy)),
+        (Gdk.KEY_Down, (0.0, 0.0)),
+    ):
+        key(win, keyval, Gdk.ModifierType.SHIFT_MASK)
+        assert (w.x, w.y) == approx(expected), Gdk.keyval_name(keyval)
+
+
 _inc = DotWidget.ZOOM_INCREMENT
 
 
