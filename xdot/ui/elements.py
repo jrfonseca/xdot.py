@@ -335,7 +335,7 @@ class EllipseShape(Shape):
         cr.restore()
         pen = self.select_pen(highlight)
         if self.filled:
-            cr.set_source_rgba(*pen.fillcolor)
+            pen.set_fill_source(cr)
             cr.fill()
         else:
             cr.set_dash(pen.dash)
@@ -370,7 +370,7 @@ class PolygonShape(Shape):
         cr.close_path()
         pen = self.select_pen(highlight)
         if self.filled:
-            cr.set_source_rgba(*pen.fillcolor)
+            pen.set_fill_source(cr)
             cr.fill()
         else:
             cr.set_dash(pen.dash)
@@ -474,7 +474,7 @@ class BezierShape(Shape):
             cr.curve_to(x1, y1, x2, y2, x3, y3)
         pen = self.select_pen(highlight)
         if self.filled:
-            cr.set_source_rgba(*pen.fillcolor)
+            pen.set_fill_source(cr)
             cr.fill()
         else:
             cr.set_dash(pen.dash)

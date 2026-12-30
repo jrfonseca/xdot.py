@@ -18,6 +18,7 @@ import colorsys
 import re
 import sys
 
+import cairo
 from packaging.version import Version
 
 from ..dot.lexer import DotLexer
@@ -118,17 +119,68 @@ class XDotAttrParser:
             a = 1.0
             return r, g, b, a
         elif c1 == "[" or c1 == "(":
-            sys.stderr.write('warning: color gradients not supported yet\n')
-            # Use the first color instead.  The format is
-            # "[x0 y0 x1 y1 n (offset len -color)* ]" for linear gradients, and
-            # "(x0 y0 r0 x1 y1 r1 n (offset len -color)* )" for radial ones.
-            skip = 6 if c1 == "[" else 8
-            mo = re.match(r'.\s*(?:\S+\s+){%d}(\d+)\s+-' % skip, c)
-            if mo is None:
-                return None
-            return self.parse_color(c[mo.end() : mo.end() + int(mo.group(1))])
+            # An outline or text color.  Graphviz never writes these.
+            sys.stderr.write('warning: gradients only supported in fills\n')
+            _, color = self.parse_gradient(c)
+            return color
         else:
             return lookup_color(c)
+
+    def read_fill(self):
+        c = self.read_text()
+        if c[:1] in ("[", "("):
+            self.handle_gradient(c)
+        else:
+            color = self.parse_color(c)
+            if color is not None:
+                self.handle_color(color, filled=True)
+
+    def parse_gradient(self, c):
+        """Parse a gradient into a cairo.Gradient and its first color.
+
+        Both are None, after a warning, if it is not valid.
+        """
+        try:
+            return self._parse_gradient(c)
+        except ValueError:
+            sys.stderr.write("warning: invalid gradient '%s'\n" % c)
+            return None, None
+
+    def _parse_gradient(self, c):
+        """The format is "[x0 y0 x1 y1 n (offset len -color)* ]" for linear
+        gradients, and "(x0 y0 r0 x1 y1 r1 n (offset len -color)* )" for radial
+        ones.  See https://graphviz.org/docs/outputs/canon/#xdot
+        """
+        linear = c[0] == "["
+        *coords, rest = c[1:].split(None, 4 if linear else 6)
+        coords = [float(coord) for coord in coords]
+        if linear:
+            x0, y0, x1, y1 = coords
+            gradient = cairo.LinearGradient(
+                *self.transform(x0, y0), *self.transform(x1, y1)
+            )
+        else:
+            x0, y0, r0, x1, y1, r1 = coords
+            gradient = cairo.RadialGradient(
+                *self.transform(x0, y0), r0, *self.transform(x1, y1), r1
+            )
+
+        n, rest = rest.split(None, 1)
+        first = None
+        for _ in range(int(n)):
+            # The color can contain spaces, so go by its length
+            offset, length, rest = rest.split(None, 2)
+            end = 1 + int(length)
+            color = self.parse_color(rest[1:end])
+            rest = rest[end:]
+            if color is None:
+                continue
+            gradient.add_color_stop_rgba(float(offset), *color)
+            if first is None:
+                first = color
+        if first is None:
+            raise ValueError('no colors')
+        return gradient, first
 
     def parse(self):
         s = self
@@ -140,9 +192,7 @@ class XDotAttrParser:
                 if color is not None:
                     self.handle_color(color, filled=False)
             elif op == "C":
-                color = s.read_color()
-                if color is not None:
-                    self.handle_color(color, filled=True)
+                s.read_fill()
             elif op == "S":
                 # http://www.graphviz.org/doc/info/attrs.html#k:style
                 style = s.read_text()
@@ -208,8 +258,15 @@ class XDotAttrParser:
     def handle_color(self, color, filled=False):
         if filled:
             self.pen.fillcolor = color
+            self.pen.fillgradient = None
         else:
             self.pen.color = color
+
+    def handle_gradient(self, c):
+        gradient, color = self.parse_gradient(c)
+        if gradient is not None:
+            self.pen.fillcolor = color
+            self.pen.fillgradient = gradient
 
     def handle_linewidth(self, linewidth):
         self.pen.linewidth = linewidth

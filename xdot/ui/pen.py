@@ -30,6 +30,8 @@ class Pen:
         # set default attributes
         self.color = (0.0, 0.0, 0.0, 1.0)
         self.fillcolor = (0.0, 0.0, 0.0, 1.0)
+        # A cairo.Gradient to fill with instead of fillcolor, or None
+        self.fillgradient = None
         self.linewidth = 1.0
         self.fontsize = 14.0
         self.fontname = "Times-Roman"
@@ -53,4 +55,12 @@ class Pen:
         pen = self.copy()
         pen.color = (1, 0, 0, 1)
         pen.fillcolor = (1, 0.8, 0.8, 1)
+        pen.fillgradient = None
         return pen
+
+    def set_fill_source(self, cr):
+        """Make the given cairo context fill with this pen."""
+        if self.fillgradient is not None:
+            cr.set_source(self.fillgradient)
+        else:
+            cr.set_source_rgba(*self.fillcolor)

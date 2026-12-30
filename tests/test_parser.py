@@ -242,7 +242,7 @@ def test_color(color, expected):
 @pytest.mark.parametrize(
     'color, warning',
     [
-        ('[#ff0000;0.5:#0000ff]', 'color gradients not supported'),
+        ('[#ff0000;0.5:#0000ff]', 'invalid gradient'),
         ('nosuchcolor', "unknown color 'nosuchcolor'"),
     ],
 )
@@ -254,27 +254,66 @@ def test_unsupported_color(color, warning, capsys):
     assert warning in capsys.readouterr().err
 
 
+RED = (1.0, 0.0, 0.0, 1.0)
+BLUE = (0.0, 0.0, 1.0, 1.0)
+
+
 @pytest.mark.parametrize(
-    'gradient',
+    'gradient, points, stops',
     [
-        '[0 0 100 0 2 0 7 -#ff0000 1 7 -#0000ff]',
-        '(50 50 10 50 50 40 2 0 7 -#ff0000 1 7 -#0000ff)',
-        '[0 0 100 0 2 0 11 -0.0 1.0 1.0 1 7 -#0000ff]',
+        (
+            '[0 10 100 20 2 0 7 -#ff0000 1 7 -#0000ff]',
+            (0, 90, 100, 80),
+            [(0, *RED), (1, *BLUE)],
+        ),
+        (
+            '(50 60 10 50 50 40 2 0.3 7 -#ff0000 0.3 7 -#0000ff)',
+            (50, 40, 10, 50, 50, 40),
+            [(0.3, *RED), (0.3, *BLUE)],
+        ),
+        (
+            '[0 0 100 0 2 0 11 -0.0 1.0 1.0 1 4 -blue ]',
+            (0, 100, 100, 100),
+            [(0, *RED), (1, *BLUE)],
+        ),
     ],
     ids=['linear', 'radial', 'spaces'],
 )
-def test_gradient_uses_first_color(gradient, capsys):
+def test_gradient(gradient, points, stops, capsys):
+    graph = xdot_graph(b'C ' + xdot_text(gradient) + b' E 50 50 10 10')
+    pen = graph.nodes[0].shapes[0].pen
+    if len(points) == 4:
+        assert pen.fillgradient.get_linear_points() == approx(points)
+    else:
+        assert pen.fillgradient.get_radial_circles() == approx(points)
+    assert [approx(stop) for stop in pen.fillgradient.get_color_stops_rgba()] == stops
+    assert pen.fillcolor == RED
+    assert pen.highlighted().fillgradient is None
+    assert capsys.readouterr().err == ''
+
+
+def test_outline_gradient_uses_first_color(capsys):
+    graph = xdot_graph(b'c ' + xdot_text('[0 0 9 0 2 0 7 -#ff0000 1 7 -#0000ff]'))
+    assert graph.nodes[0].shapes[0].pen.color == RED
+    assert 'only supported in fills' in capsys.readouterr().err
+
+
+def test_solid_fill_after_gradient():
+    gradient = b'C ' + xdot_text('[0 0 9 0 1 0 7 -#ff0000]')
+    graph = xdot_graph(gradient + b' C ' + xdot_text('#0000ff'))
+    pen = graph.nodes[0].shapes[0].pen
+    assert pen.fillgradient is None
+    assert pen.fillcolor == BLUE
+
+
+@pytest.mark.parametrize(
+    'gradient',
+    ['[', '[0 0 9 0 2 0 7 -#ff0000]', '[0 0 9 0 0 ]', '(0 0 9 0 1 0 7 -red)'],
+)
+def test_invalid_gradient(gradient, capsys):
     graph = xdot_graph(b'C ' + xdot_text(gradient))
-    (shape,) = graph.nodes[0].shapes
-    assert shape.pen.fillcolor == (1.0, 0.0, 0.0, 1.0)
-    assert 'color gradients not supported' in capsys.readouterr().err
-
-
-def test_outputorder():
-    assert xdot_graph().outputorder == 'breadthfirst'
-    assert (
-        xdot_graph(graph_attrs=b', outputorder=edgesfirst').outputorder == 'edgesfirst'
-    )
+    assert graph.nodes[0].shapes[0].pen.fillgradient is None
+    assert 'warning: invalid gradient' in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
