@@ -694,6 +694,39 @@ def test_find(find_win):
     assert win.find_count.get_label() == ''
 
 
+@pytest.mark.parametrize('toolbar', [True, False], ids=['toolbar', 'no-toolbar'])
+def test_find_next_key(find_win, toolbar):
+    win = find_win
+    w = win.dotwidget
+    entry = win.textentry
+    apple, apricot = node(w, 'apple'), node(w, 'apricot')
+
+    # Nothing to move to until the search is activated
+    win.set_focus(entry)
+    entry.set_text('ap')
+    key(win, Gdk.KEY_F3)
+    assert w.history_back == []
+
+    entry.activate()
+    wait_animation(w)
+    assert (w.x, w.y) == approx((apple.x, apple.y))
+
+    # The entry keeps the focus after Enter
+    assert win.get_focus() is entry
+    if not toolbar:
+        win.set_focus(w)
+        win.toolbar.set_visible(False)
+    key(win, Gdk.KEY_F3)
+    wait_animation(w)
+    assert (w.x, w.y) == approx((apricot.x, apricot.y))
+    assert entry.get_text() == 'ap'
+
+    # No more results
+    history = list(w.history_back)
+    key(win, Gdk.KEY_F3)
+    assert w.history_back == history
+
+
 def test_find_no_match(find_win):
     win = find_win
     entry = win.textentry

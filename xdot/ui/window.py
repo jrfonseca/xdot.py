@@ -650,6 +650,16 @@ class DotWindow(Gtk.Window):
             'find-next', self.on_find_next, enabled=False
         )
 
+        # Bound to the window because the find entry keeps the focus after Enter
+        accel_group = Gtk.AccelGroup()
+        accel_group.connect(
+            Gdk.KEY_F3,
+            Gdk.ModifierType(0),
+            Gtk.AccelFlags.VISIBLE,
+            self._on_find_next_key,
+        )
+        self.add_accel_group(accel_group)
+
         self.toolbar = toolbar = Gtk.Toolbar()
 
         # Find comes first because the toolbar overflows from the end, and
@@ -926,6 +936,11 @@ class DotWindow(Gtk.Window):
         found_item = found_items[self.find_index]
         self.dotwidget.animate_to(found_item.x, found_item.y)
         self.find_next_action.set_enabled(len(found_items) > self.find_index + 1)
+
+    def _on_find_next_key(self, accel_group, window, keyval, modifier):
+        # Does nothing while the action is disabled
+        self.find_next_action.activate(None)
+        return True
 
     def on_history(self, action, has_back, has_forward):
         self.back_action.set_enabled(has_back)

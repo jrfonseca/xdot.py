@@ -35,6 +35,7 @@ Shortcuts:
   PageDown, -               zoom out
   R                         reload dot file
   F                         find
+  F3                        next search result
   Q                         quit
   P                         print
   T                         toggle show/hide toolbar
