@@ -40,6 +40,7 @@ import glob
 import hashlib
 import html
 import json
+import math
 import multiprocessing
 import multiprocessing.pool
 import os
@@ -55,7 +56,11 @@ BUILD = os.path.join(REPO, 'build', 'pixel')
 DEFAULT_INPUTS = ['tests/*.dot', 'tests/*.gv', 'tests/graphs/*.gv']
 
 # Bump when the rendering below changes, to invalidate cached renders.
-RENDER_VERSION = 1
+RENDER_VERSION = 2
+
+# Larger images are scaled down.  They take 4 bytes per pixel, and pycairo can't
+# access images of 2 GiB or more.
+MAX_PIXELS = 100 * 1000 * 1000
 
 # Seconds allowed for drawing one graph with Graphviz for the report.
 GRAPHVIZ_TIMEOUT = 120
@@ -141,6 +146,10 @@ def render_one(job):
             h = CAIRO_YMAX
             scale = h / graph.height
             w = int(graph.width * scale)
+        if w * h > MAX_PIXELS:
+            scale *= math.sqrt(MAX_PIXELS / (w * h))
+            w = int(graph.width * scale)
+            h = int(graph.height * scale)
         w = max(w, 1)
         h = max(h, 1)
 
