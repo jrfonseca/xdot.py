@@ -18,6 +18,7 @@ import math
 import operator
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -129,6 +130,11 @@ class DotWidget(Gtk.DrawingArea):
             xdotcode, error = p.communicate(dotcode)
             error = error.decode()
         error = error.rstrip()
+        if p.returncode < 0:
+            reason = signal.strsignal(-p.returncode) or 'signal %d' % -p.returncode
+            error = ('%s\n%s crashed: %s' % (error, self.filter, reason)).lstrip()
+        elif p.returncode > 0 and not error:
+            error = '%s failed with exit status %d' % (self.filter, p.returncode)
         if error:
             sys.stderr.write(error + '\n')
         if p.returncode != 0:

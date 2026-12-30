@@ -825,6 +825,24 @@ def test_reload_syntax_error(file_win):
     assert len(w.graph.nodes) == 2
 
 
+@pytest.mark.parametrize(
+    'script, message',
+    [
+        ('kill -SEGV $$', '%s crashed: Segmentation fault'),
+        ('echo oops >&2; kill -SEGV $$', 'oops\n%s crashed: Segmentation fault'),
+        ('exit 3', '%s failed with exit status 3'),
+        ('echo oops >&2; exit 3', 'oops'),
+    ],
+)
+def test_failing_filter(win, tmp_path, script, message):
+    path = tmp_path / 'filter'
+    path.write_text('#!/bin/sh\nulimit -c 0\ncat >/dev/null\n%s\n' % script)
+    path.chmod(0o755)
+    win.set_filter(str(path))
+    assert not win.dotwidget.set_dotcode(b'digraph { a }')
+    assert win.errors == [message.replace('%s', str(path))]
+
+
 def test_missing_filter(file_win):
     win = file_win
     w = win.dotwidget
