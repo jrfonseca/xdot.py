@@ -30,9 +30,11 @@ Features
 Known Issues
 ============
 
- * Not all xdot attributes are supported or correctly rendered yet. It works well for my applications but YMMV.
+ * Rotated layouts (`rotate=90`, `landscape=true` or `orientation=L`) are drawn unrotated.
 
- * Text doesn't scale properly to large sizes if font hinting is enabled. I haven't found a reliable way to disable font hinting during rendering yet.
+ * Images in PostScript format, or found through the `imagepath` attribute, are not shown. Others can be drawn up to a third larger than Graphviz does.
+
+ * Only the first graph of a file is shown.
 
 See also:
 
